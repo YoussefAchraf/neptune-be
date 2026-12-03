@@ -52,8 +52,8 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
+| [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 | [Hello (boilerplate demo)](docs/features/hello.md) | released | - | Hello template - POST a name (stored in Postgres, answers "hello <name>"), GET recent greetings and seeded users. | `GET /v1/hello`<br>`POST /v1/hello` |
-| [Authentication](docs/features/auth.md) | in-progress | - | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -84,7 +84,7 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**Unreleased (merged into dev)**
+**0.1.0 - 2026-12-03**
 
 _Added_
 - Authentication (002): POST /v1/auth/login, /refresh, /logout and GET /v1/auth/whoami per contracts/openapi/auth.yaml 2.0.0 - httpOnly cookie sessions, 15-min JWT access token, rotating refresh tokens stored as SHA-256 hashes in Postgres (refresh_tokens) with reuse detection, global double-submit CSRF, in-memory rate limits (global 300 / 15 min, login 10 failed / 15 min), no user enumeration; `npm run db:seed-dev` local accounts (one per role + one unverified, refuses production). User reshaped per ADR 0007 (displayName, platformRole, email verification, sport, region).

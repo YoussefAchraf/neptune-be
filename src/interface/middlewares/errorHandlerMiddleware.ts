@@ -18,6 +18,7 @@ function isMalformedJson(error: unknown): boolean {
 export function errorHandlerMiddleware(deps: { logger: ILogger }): ErrorRequestHandler {
   return (error: unknown, req: Request, res: Response, _next: NextFunction): void => {
     if (error instanceof AppError) {
+      if (error.code === ERROR_CODES.FORECAST_UNAVAILABLE) res.set('Retry-After', '60');
       res.status(error.status).json({ error: error.message, code: error.code, ...(error.details ? { details: error.details } : {}) });
       return;
     }

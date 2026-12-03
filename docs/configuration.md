@@ -32,6 +32,9 @@ store - never commit `.env`.
 | `SMTP_PASSWORD` | now | no | - | SMTP password from the secret store |
 | `MAIL_FROM` | now | no | `Neptune <no-reply@neptune.local>` | Account email sender |
 
+| OPEN_METEO_BASE_URL | now | no | https://api.open-meteo.com | Weather API base URL |
+| OPEN_METEO_MARINE_BASE_URL | now | no | https://marine-api.open-meteo.com | Marine API base URL |
+
 Compose-only: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `PGADMIN_PASSWORD`,
 `DEV_PORT`, `PGADMIN_PORT`. New variables are added to `env.ts`, `.env.example` and this table in the same change.
 

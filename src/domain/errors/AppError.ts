@@ -32,4 +32,12 @@ export class AppError extends Error {
   static conflict(message: string): AppError {
     return new AppError(ERROR_CODES.CONFLICT, message, 409);
   }
+
+  static unauthenticated(message = 'Authentication required'): AppError {
+    return new AppError(ERROR_CODES.UNAUTHENTICATED, message, 401);
+  }
+
+  static forbidden(message = 'Not allowed'): AppError {
+    return new AppError(ERROR_CODES.FORBIDDEN, message, 403);
+  }
 }

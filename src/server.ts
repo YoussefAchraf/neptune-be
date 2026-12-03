@@ -23,6 +23,7 @@ async function main(): Promise<void> {
     corsOrigins: config.corsOrigins,
     requestBodyLimit: config.requestBodyLimit,
     demoRoutes: config.demoRoutes,
+    trustProxy: config.trustProxy,
   });
 
   const server = app.listen(config.port, () => {

@@ -1,7 +1,8 @@
-# et-be
+# Neptune - backend (et-be)
 
-**Production-grade REST API built on Express 5 and TypeScript, following Clean Architecture,
-backed by PostgreSQL 16 (Prisma 7) and Redis 7.**
+**Neptune API: surf spots and forecasts, the surf session logbook and anonymized water-quality data.
+Production-grade REST API built on Express 5 and TypeScript, following Clean Architecture,
+backed by PostgreSQL 16 (Prisma 7). Runs on free hosting (Render + Neon), without Redis (ADR 0008).**
 
 ![Node](https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/typescript-5.9-3178C6?logo=typescript&logoColor=white)
@@ -51,8 +52,8 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
+| [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 | [Hello (boilerplate demo)](docs/features/hello.md) | released | - | Hello template - POST a name (stored in Postgres, answers "hello <name>"), GET recent greetings and seeded users. | `GET /v1/hello`<br>`POST /v1/hello` |
-| [Authentication](docs/features/auth.md) | planned | - | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -65,6 +66,10 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 
 | Method | Path | Summary | Auth | Operation |
 |---|---|---|---|---|
+| POST | `/v1/auth/login` | Sign in with email and password | public | `login` |
+| POST | `/v1/auth/logout` | Revoke the current session and clear auth cookies | public | `logout` |
+| POST | `/v1/auth/refresh` | Rotate the refresh token and issue a new access token | refreshCookie | `refreshSession` |
+| GET | `/v1/auth/whoami` | Return the authenticated user (session bootstrap) | accessCookie | `whoami` |
 | GET | `/v1/hello` | Boilerplate demo: greeting plus the most recent users read from the database | public | `showHello` |
 | POST | `/v1/hello` | Boilerplate demo: store a greeting for the given name and answer "hello <name>" | public | `createHello` |
 
@@ -79,17 +84,21 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**Unreleased (merged into dev)**
+**0.1.0 - 2026-12-03**
 
+_Added_
+- Authentication (002): POST /v1/auth/login, /refresh, /logout and GET /v1/auth/whoami per contracts/openapi/auth.yaml 2.0.0 - httpOnly cookie sessions, 15-min JWT access token, rotating refresh tokens stored as SHA-256 hashes in Postgres (refresh_tokens) with reuse detection, global double-submit CSRF, in-memory rate limits (global 300 / 15 min, login 10 failed / 15 min), no user enumeration; `npm run db:seed-dev` local accounts (one per role + one unverified, refuses production). User reshaped per ADR 0007 (displayName, platformRole, email verification, sport, region).
 _Security_
 - Security hardening: GitHub Actions pinned to commit SHAs; README table escaping fixed (CodeQL); SECURITY.md; squash merges into dev. effect 3.22.5 + minimatch 11 overrides; typecheck generates the Prisma client first (fresh clones).
 _Changed_
+- Rebranded to Neptune (package `neptune-be`, README); production runs without the hello demo routes and demo seed (`demo_mode = false` in tf-render) - the hello slice stays in the code as the reference shape until task 004 (001).
 - Hello template, write path: POST /v1/hello stores a Greeting (new greetings table, migration add_greetings) and answers "hello <name>"; GET /v1/hello also lists recent greetings.
 - README: generated "Latest changes" section from this CHANGELOG.
 - Self-configuring container: docker/entrypoint.sh runs `prisma migrate deploy` before the server (MIGRATE_ON_START); SEED_DEMO_DATA=true seeds the demo users at boot; `prisma` CLI moved to dependencies; production wiring shared by server and scripts (modules/productionDependencies.ts).
 - src/ placeholders replaced by a working boilerplate slice: GET /v1/hello returns a greeting plus users read from Postgres (User table, init migration, `npm run db:seed` through CreateUserUseCase). Shows Clean Architecture, SOLID and pragmatic CQRS (commands/ + queries/, write and read ports and repositories) in every layer; folder-by-folder guide in docs/architecture.md.
 - `npm test` runs unit + e2e without a database; `npm run test:integration` (real Postgres) also runs in CI. `db:seed-admin` replaced by `db:seed`.
 _Fixed_
+- Prisma client generated with extensionless imports (`importFileExtension = ""`): `npm run dev`, `db:seed` and every ts-node script failed with "Cannot find module ./internal/class.js" (002).
 - Pilot task 001: lint allowed no composition-root file -> file import (server.ts -> app.ts); CI test job now applies Prisma migrations before tests; compose host ports configurable (POSTGRES_HOST_PORT / REDIS_HOST_PORT); env/errorHandler/PinoLogger headers aligned with docs/configuration.md and the installed packages.
 - First real CI run (pilot project): Trivy action tag v0.36.0; Dependabot targets dev and ignores Node majors; Docker install step failed on the prepare hook (git-hooks.mjs now copied into the image).
 - Lockfiles written on Windows broke npm ci on Linux CI: new `npm run lock:sync` (Linux lockfile via Docker, then npm ci); the pre-push hook checks the lockfile with the CI npm (10.9.8) on every push.

@@ -13,9 +13,9 @@ import { ERROR_CODES } from '../domain/errors/errorCodes';
 import { CreateUserUseCase } from '../use-cases/users/commands/CreateUserUseCase';
 
 const DEMO_USERS = [
-  { email: 'ada.lovelace@example.com', firstname: 'Ada', lastname: 'Lovelace', roleName: 'admin' as const },
-  { email: 'alan.turing@example.com', firstname: 'Alan', lastname: 'Turing', roleName: 'member' as const },
-  { email: 'grace.hopper@example.com', firstname: 'Grace', lastname: 'Hopper', roleName: 'member' as const },
+  { email: 'ada.lovelace@example.com', displayName: 'Ada Lovelace', platformRole: 'super_admin' as const },
+  { email: 'alan.turing@example.com', displayName: 'Alan Turing', platformRole: 'moderator' as const },
+  { email: 'grace.hopper@example.com', displayName: 'Grace Hopper', platformRole: 'waterman' as const },
 ];
 
 export interface IDemoSeedResult {

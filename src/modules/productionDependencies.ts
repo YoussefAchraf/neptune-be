@@ -12,9 +12,12 @@ import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
 import { PgGreetingReadRepository } from '../infrastructure/repositories/PgGreetingReadRepository';
 import { PgGreetingRepository } from '../infrastructure/repositories/PgGreetingRepository';
+import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgUserReadRepository } from '../infrastructure/repositories/PgUserReadRepository';
 import { PgUserRepository } from '../infrastructure/repositories/PgUserRepository';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher';
+import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSecureTokenGenerator';
+import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
 import { SystemClock } from '../infrastructure/services/SystemClock';
@@ -31,11 +34,19 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
     clock: new SystemClock(),
     ids: new CryptoIdGenerator(),
     hasher: new BcryptPasswordHasher(),
+    accessTokens: new JwtAccessTokenService(config.auth.accessTokenSecret, config.auth.accessTokenTtlSeconds),
+    secureTokens: new CryptoSecureTokenGenerator(),
+    authSettings: {
+      refreshTokenTtlMs: config.auth.refreshTokenTtlDays * 24 * 60 * 60 * 1000,
+      refreshCookiePath: config.auth.refreshCookiePath,
+      cookieSecure: config.auth.cookieSecure,
+    },
     repositories: {
       users: new PgUserRepository(database.prisma),
       userReads: new PgUserReadRepository(database.prisma),
       greetings: new PgGreetingRepository(database.prisma),
       greetingReads: new PgGreetingReadRepository(database.prisma),
+      refreshTokens: new PgRefreshTokenRepository(database.prisma),
     },
     probes: [database.probe],
   };

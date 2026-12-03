@@ -6,7 +6,7 @@
  * RULES    Class name Pg<Thing>Repository (lint). Every list is bounded (take) and ordered by an indexed
  *          column (see @@index in prisma/schema.prisma). Never writes.
  */
-import type { IUserListItem, IUserReadRepository } from '../../domain/interfaces/IUserReadRepository';
+import type { ICurrentUserDetails, IUserListItem, IUserReadRepository } from '../../domain/interfaces/IUserReadRepository';
 import type { PrismaClient } from '../../generated/prisma/client';
 
 export class PgUserReadRepository implements IUserReadRepository {
@@ -14,9 +14,27 @@ export class PgUserReadRepository implements IUserReadRepository {
 
   async listRecent(limit: number): Promise<IUserListItem[]> {
     return this.prisma.user.findMany({
-      select: { id: true, email: true, firstname: true, lastname: true, roleName: true, status: true, createdAt: true },
+      select: { id: true, email: true, displayName: true, platformRole: true, status: true, createdAt: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: limit,
+    });
+  }
+
+  async findCurrentUser(id: string): Promise<ICurrentUserDetails | null> {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        platformRole: true,
+        status: true,
+        emailVerifiedAt: true,
+        healthConsentAt: true,
+        preferredSport: true,
+        homeRegion: true,
+        createdAt: true,
+      },
     });
   }
 }

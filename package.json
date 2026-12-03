@@ -1,7 +1,7 @@
 {
-  "name": "et-be",
-  "version": "1.0.0",
-  "description": "Express TypeScript backend template (Clean Architecture, Prisma + PostgreSQL + Redis, Docker-ready)",
+  "name": "neptune-be",
+  "version": "0.1.0",
+  "description": "Neptune backend - surf forecasts, surf session logbook and water-quality data API (Express 5, Clean Architecture, Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "type": "commonjs",
   "private": true,
@@ -26,6 +26,7 @@
     "db:status": "prisma migrate status",
     "db:provision-roles": "ts-node scripts/provisionDbRoles.ts",
     "db:seed": "ts-node scripts/seedDemoUsers.ts",
+    "db:seed-dev": "ts-node scripts/seedDevUsers.ts",
     "docs:export": "ts-node scripts/exportSwagger.ts",
     "docs:readme": "node scripts/docs-readme.mjs",
     "docs:check": "node scripts/docs-readme.mjs --check",

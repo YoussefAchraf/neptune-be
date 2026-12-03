@@ -43,7 +43,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.prisma.$executeRaw`TRUNCATE TABLE surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
+  await database.prisma.$executeRaw`TRUNCATE TABLE export_audits, surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
 });
 
 describe('PgEmailTokenRepository', () => {

@@ -1,7 +1,7 @@
 {
-  "name": "et-be",
+  "name": "neptune-be",
   "version": "1.0.0",
-  "description": "Express TypeScript backend template (Clean Architecture, Prisma + PostgreSQL + Redis, Docker-ready)",
+  "description": "Neptune backend - surf forecasts, surf session logbook and water-quality data API (Express 5, Clean Architecture, Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "type": "commonjs",
   "private": true,

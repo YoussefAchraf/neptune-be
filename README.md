@@ -1,7 +1,8 @@
-# et-be
+# Neptune - backend (et-be)
 
-**Production-grade REST API built on Express 5 and TypeScript, following Clean Architecture,
-backed by PostgreSQL 16 (Prisma 7) and Redis 7.**
+**Neptune API: surf spots and forecasts, the surf session logbook and anonymized water-quality data.
+Production-grade REST API built on Express 5 and TypeScript, following Clean Architecture,
+backed by PostgreSQL 16 (Prisma 7). Runs on free hosting (Render + Neon), without Redis (ADR 0008).**
 
 ![Node](https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/typescript-5.9-3178C6?logo=typescript&logoColor=white)
@@ -84,6 +85,7 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 _Security_
 - Security hardening: GitHub Actions pinned to commit SHAs; README table escaping fixed (CodeQL); SECURITY.md; squash merges into dev. effect 3.22.5 + minimatch 11 overrides; typecheck generates the Prisma client first (fresh clones).
 _Changed_
+- Rebranded to Neptune (package `neptune-be`, README); production runs without the hello demo routes and demo seed (`demo_mode = false` in tf-render) - the hello slice stays in the code as the reference shape until task 004 (001).
 - Hello template, write path: POST /v1/hello stores a Greeting (new greetings table, migration add_greetings) and answers "hello <name>"; GET /v1/hello also lists recent greetings.
 - README: generated "Latest changes" section from this CHANGELOG.
 - Self-configuring container: docker/entrypoint.sh runs `prisma migrate deploy` before the server (MIGRATE_ON_START); SEED_DEMO_DATA=true seeds the demo users at boot; `prisma` CLI moved to dependencies; production wiring shared by server and scripts (modules/productionDependencies.ts).

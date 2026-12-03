@@ -4,6 +4,8 @@
  * adapters at the edge are swapped. Returns the doubles so tests can arrange data and simulate outages.
  */
 import type { Express } from 'express';
+import { FakeAccountMailer } from './fakeAccountMailer';
+import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryGreetingStore } from './inMemoryGreetingStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
@@ -21,6 +23,8 @@ export interface ITestApp {
   store: InMemoryUserStore;
   greetings: InMemoryGreetingStore;
   refreshTokens: InMemoryRefreshTokenStore;
+  emailTokens: InMemoryEmailTokenStore;
+  accountMailer: FakeAccountMailer;
   clock: FixedClock;
   probe: SwitchProbe;
 }
@@ -29,6 +33,8 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
   const store = new InMemoryUserStore();
   const greetings = new InMemoryGreetingStore();
   const refreshTokens = new InMemoryRefreshTokenStore();
+  const emailTokens = new InMemoryEmailTokenStore();
+  const accountMailer = new FakeAccountMailer();
   const clock = new FixedClock();
   const probe = new SwitchProbe('postgres');
   const deps: ISharedDependencies = {
@@ -40,7 +46,8 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     accessTokens: new JwtAccessTokenService(TEST_JWT_SECRET, 900),
     secureTokens: new CryptoSecureTokenGenerator(),
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
-    repositories: { users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens },
+    accountMailer,
+    repositories: { users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -49,5 +56,5 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     demoRoutes: options.demoRoutes ?? true,
     trustProxy: false,
   });
-  return { app, deps, store, greetings, refreshTokens, clock, probe };
+  return { app, deps, store, greetings, refreshTokens, emailTokens, accountMailer, clock, probe };
 }

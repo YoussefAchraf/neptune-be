@@ -45,7 +45,13 @@ export interface ICreateUserInput {
   now: Date;
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export interface IUserProfileChanges {
+  displayName?: string;
+  preferredSport?: WaterSport | null;
+  homeRegion?: string | null;
+}
+
+const EMAIL_RE =/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DISPLAY_NAME_MAX = 50;
 const HOME_REGION_MAX = 100;
 
@@ -97,6 +103,31 @@ export class User {
   markEmailVerified(now: Date): void {
     if (this.props.emailVerifiedAt) return;
     this.props = { ...this.props, emailVerifiedAt: now, updatedAt: now };
+  }
+
+  /** The hash comes from IPasswordHasher; password rules are checked before hashing (use case + schema). */
+  changePassword(passwordHash: string, now: Date): void {
+    this.props = { ...this.props, passwordHash, updatedAt: now };
+  }
+
+  /** Absent field = unchanged; null clears an optional field (account.yaml updateProfile). Same rules as create(). */
+  updateProfile(changes: IUserProfileChanges, now: Date): void {
+    const next = { ...this.props };
+    const fields: Record<string, string> = {};
+    if (changes.displayName !== undefined) {
+      next.displayName = changes.displayName.trim();
+      if (next.displayName.length < 1 || next.displayName.length > DISPLAY_NAME_MAX) fields['displayName'] = 'validation.length';
+    }
+    if (changes.preferredSport !== undefined) {
+      next.preferredSport = changes.preferredSport;
+      if (next.preferredSport !== null && !WATER_SPORTS.includes(next.preferredSport)) fields['preferredSport'] = 'validation.enum';
+    }
+    if (changes.homeRegion !== undefined) {
+      next.homeRegion = changes.homeRegion?.trim() || null;
+      if (next.homeRegion !== null && next.homeRegion.length > HOME_REGION_MAX) fields['homeRegion'] = 'validation.length';
+    }
+    if (Object.keys(fields).length > 0) throw AppError.validation(fields);
+    this.props = { ...next, updatedAt: now };
   }
 
   get id(): string {

@@ -25,6 +25,12 @@ export class InMemoryRefreshTokenStore implements IRefreshTokenRepository {
     }
   }
 
+  async revokeAllForUser(userId: string, now: Date): Promise<void> {
+    for (const [id, row] of this.rows) {
+      if (row.userId === userId && row.revokedAt === null) this.rows.set(id, { ...row, revokedAt: now });
+    }
+  }
+
   /** Test inspection only. */
   all(): IRefreshTokenProps[] {
     return [...this.rows.values()];

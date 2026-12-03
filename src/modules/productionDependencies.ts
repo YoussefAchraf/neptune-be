@@ -10,6 +10,7 @@ import type { ISharedDependencies } from './types';
 import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
+import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
 import { PgGreetingReadRepository } from '../infrastructure/repositories/PgGreetingReadRepository';
 import { PgGreetingRepository } from '../infrastructure/repositories/PgGreetingRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
@@ -19,7 +20,9 @@ import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordH
 import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
+import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
+import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
 import { SystemClock } from '../infrastructure/services/SystemClock';
 
 export interface IProductionDependencies {
@@ -29,8 +32,12 @@ export interface IProductionDependencies {
 
 export function createProductionDependencies(config: IAppConfig): IProductionDependencies {
   const database = createDatabase(config.databaseUrl);
+  const logger = new PinoLogger({ level: config.logLevel });
   const deps: ISharedDependencies = {
-    logger: new PinoLogger({ level: config.logLevel }),
+    logger,
+    accountMailer: config.mail.smtp
+      ? new SmtpAccountMailer(config.mail.smtp, config.mail.from, config.mail.appBaseUrl)
+      : new LogOnlyAccountMailer(logger),
     clock: new SystemClock(),
     ids: new CryptoIdGenerator(),
     hasher: new BcryptPasswordHasher(),
@@ -46,6 +53,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       userReads: new PgUserReadRepository(database.prisma),
       greetings: new PgGreetingRepository(database.prisma),
       greetingReads: new PgGreetingReadRepository(database.prisma),
+      emailTokens: new PgEmailTokenRepository(database.prisma),
       refreshTokens: new PgRefreshTokenRepository(database.prisma),
     },
     probes: [database.probe],

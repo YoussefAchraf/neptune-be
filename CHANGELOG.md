@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Accounts, in progress (003): email_tokens table (hashed, single-use verify/reset tokens), account use cases (register, email verification, password reset, profile, change password), SMTP account mailer (nodemailer; Mailpit locally, Brevo in production) with fr/en templates, mail settings (APP_BASE_URL, SMTP_*, MAIL_FROM).
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

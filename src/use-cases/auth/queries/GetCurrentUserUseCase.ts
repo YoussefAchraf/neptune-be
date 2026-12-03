@@ -7,6 +7,7 @@
  *          issued is "not authenticated" (401), not a 404 or 403.
  */
 import type { OrgRole } from '../../../domain/constants/roles';
+import type { User } from '../../../domain/entities/User';
 import { AppError } from '../../../domain/errors/AppError';
 import type { ICurrentUserDetails, IUserReadRepository } from '../../../domain/interfaces/IUserReadRepository';
 
@@ -16,6 +17,23 @@ export interface IGetCurrentUserQuery {
 
 export interface ICurrentUserView extends ICurrentUserDetails {
   readonly organization: { readonly id: string; readonly slug: string; readonly name: string; readonly orgRole: OrgRole } | null;
+}
+
+/** The same view from an entity, for commands that already hold the User (login, email confirmation, profile). */
+export function toCurrentUserView(user: User): ICurrentUserView {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    platformRole: user.platformRole,
+    status: user.status,
+    emailVerifiedAt: user.emailVerifiedAt,
+    healthConsentAt: user.healthConsentAt,
+    preferredSport: user.preferredSport,
+    homeRegion: user.homeRegion,
+    createdAt: user.createdAt,
+    organization: null,
+  };
 }
 
 export class GetCurrentUserUseCase {

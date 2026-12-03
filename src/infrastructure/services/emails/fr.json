@@ -1,0 +1,28 @@
+{
+  "verify": {
+    "subject": "Confirmez votre adresse e-mail - Neptune",
+    "greeting": "Bonjour {{name}},",
+    "lines": [
+      "Bienvenue sur Neptune. Confirmez votre adresse e-mail pour activer votre compte (lien valable 48 heures) :"
+    ],
+    "label": "Confirmer mon adresse",
+    "ignore": "Si vous n’avez pas créé de compte, ignorez cet e-mail."
+  },
+  "existing": {
+    "subject": "Vous avez déjà un compte Neptune",
+    "lines": [
+      "Quelqu’un (peut-être vous) a essayé de créer un compte Neptune avec cette adresse, qui en possède déjà un.",
+      "Connectez-vous, ou utilisez « Mot de passe oublié » si vous ne vous en souvenez plus."
+    ],
+    "label": "Se connecter",
+    "ignore": "Si ce n’était pas vous, ignorez cet e-mail : rien n’a changé."
+  },
+  "reset": {
+    "subject": "Réinitialisez votre mot de passe - Neptune",
+    "lines": [
+      "Vous avez demandé à réinitialiser votre mot de passe Neptune. Ce lien est valable 1 heure :"
+    ],
+    "label": "Choisir un nouveau mot de passe",
+    "ignore": "Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé."
+  }
+}

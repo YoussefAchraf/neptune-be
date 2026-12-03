@@ -12,6 +12,7 @@ import { ERROR_CODES } from '../../../domain/errors/errorCodes';
 import type { ILogger } from '../../../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../../../domain/interfaces/IPasswordHasher';
 import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
+import { toCurrentUserView } from '../queries/GetCurrentUserUseCase';
 import type { ICurrentUserView } from '../queries/GetCurrentUserUseCase';
 
 export interface ILoginCommand {
@@ -50,22 +51,7 @@ export class LoginUseCase {
 
     const tokens = await this.issueSession.execute({ userId: user.id, platformRole: user.platformRole });
     this.logger.info('auth.login', { userId: user.id });
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.displayName,
-        platformRole: user.platformRole,
-        status: user.status,
-        emailVerifiedAt: user.emailVerifiedAt,
-        healthConsentAt: user.healthConsentAt,
-        preferredSport: user.preferredSport,
-        homeRegion: user.homeRegion,
-        createdAt: user.createdAt,
-        organization: null,
-      },
-      tokens,
-    };
+    return { user: toCurrentUserView(user), tokens };
   }
 }
 

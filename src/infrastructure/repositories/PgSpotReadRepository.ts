@@ -4,23 +4,29 @@
  */
 import type { Spot } from '../../domain/entities/Spot';
 import type { ISpotReadRepository, SpotFilter } from '../../domain/interfaces/ISpotReadRepository';
-import type { Prisma, PrismaClient } from '../../generated/prisma/client';
+import type { PrismaClient } from '../../generated/prisma/client';
 
 export class PgSpotReadRepository implements ISpotReadRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async listVerified(filter: SpotFilter, limit: number): Promise<Spot[]> {
-    let match: Prisma.SpotWhereInput;
-    if ('bounds' in filter) {
-      const { minLat, minLng, maxLat, maxLng } = filter.bounds;
-      match = { lat: { gte: minLat, lte: maxLat }, lng: { gte: minLng, lte: maxLng } };
-    } else {
-      const term = filter.query.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
-      const contains = { contains: term, mode: 'insensitive' as const };
-      match = { OR: [{ name: contains }, { city: contains }] };
+    if ('query' in filter) {
+      return this.prisma.$queryRaw<Spot[]>`
+        SELECT id, name, city, country_code AS "countryCode", admin_area_code AS "adminAreaCode",
+               lat, lng, timezone, seabed, break_type AS "breakType", status,
+               submitted_by AS "submittedBy", verified_by AS "verifiedBy",
+               created_at AS "createdAt", updated_at AS "updatedAt"
+        FROM spots
+        WHERE status = 'verified'
+          AND (starts_with(lower(unaccent(name)), lower(unaccent(${filter.query})))
+            OR starts_with(lower(unaccent(city)), lower(unaccent(${filter.query}))))
+        ORDER BY name, id
+        LIMIT ${limit}
+      `;
     }
+    const { minLat, minLng, maxLat, maxLng } = filter.bounds;
     return this.prisma.spot.findMany({
-      where: { ...match, status: 'verified' },
+      where: { status: 'verified', lat: { gte: minLat, lte: maxLat }, lng: { gte: minLng, lte: maxLng } },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: limit,
     });

@@ -27,7 +27,7 @@ beforeEach(async () => {
   await database.prisma.spot.deleteMany();
   const base = { city: 'Biarritz', countryCode: 'FR', adminAreaCode: '64', timezone: 'Europe/Paris', seabed: 'sand', breakType: 'beach', lat: 43.5, lng: -1.5 } as const;
   await database.prisma.spot.createMany({ data: [
-    { ...base, id: verified, name: 'Grande Plage', status: 'verified' },
+    { ...base, id: verified, name: 'Grande Plage\u00e9', status: 'verified' },
     { ...base, id: pending, name: 'Pending Beach', status: 'pending' },
     { ...base, id: outside, name: 'West Beach', lat: 48, status: 'verified' },
   ] });
@@ -42,6 +42,8 @@ it('filters to verified spots inside inclusive bounds', async () => {
 it('matches name and city case-insensitively, treats wildcards literally and bounds results', async () => {
   expect((await repository.listVerified({ query: 'BIARRITZ' }, 1)).map(({ id }) => id)).toEqual([verified]);
   expect((await repository.listVerified({ query: 'wEsT' }, 10)).map(({ id }) => id)).toEqual([outside]);
+  expect((await repository.listVerified({ query: 'gr\u00e1nde plagee' }, 10)).map(({ id }) => id)).toEqual([verified]);
+  expect(await repository.listVerified({ query: 'Plage' }, 10)).toEqual([]);
   expect(await repository.listVerified({ query: '%' }, 10)).toEqual([]);
 });
 

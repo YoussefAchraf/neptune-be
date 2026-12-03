@@ -79,6 +79,13 @@ sequenceDiagram
 `REFRESH_TOKEN_TTL_DAYS` (30), `REFRESH_COOKIE_PATH` (`/api/v1/auth`), `COOKIE_SECURE`, `TRUST_PROXY`,
 `CORS_ORIGINS` - see `docs/configuration.md`.
 
+## Local accounts
+
+`npm run db:seed-dev` (refuses `NODE_ENV=production`, idempotent) creates, all with the password
+`neptune-dev-password`: `admin@neptune.local` (super_admin), `moderator@neptune.local` (moderator),
+`waterman@neptune.local` (waterman) - all verified - and `unverified@neptune.local` (login answers
+403 EMAIL_NOT_VERIFIED). Source: `src/modules/devUsers.ts`.
+
 ## Testing
 
 - Unit: `tests/unit/{User,RefreshToken,Login,RefreshSession,Logout,GetCurrentUser}*.test.ts`, `securityAdapters.test.ts`.

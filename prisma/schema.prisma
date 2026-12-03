@@ -166,9 +166,21 @@ model Spot {
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  forecast SpotForecast?
+
   @@unique([countryCode, city, name])
   @@index([status, lat, lng])
   @@index([submittedBy])
   @@index([verifiedBy])
   @@map("spots")
+}
+
+model SpotForecast {
+  spotId String @id @map("spot_id") @db.Uuid
+  fetchedAt DateTime @map("fetched_at") @db.Timestamptz(3)
+  source String
+  hours Json
+  spot Spot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+
+  @@map("spot_forecasts")
 }

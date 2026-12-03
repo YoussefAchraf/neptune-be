@@ -45,7 +45,7 @@ export function buildTestApp(): ITestApp {
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     accountMailer,
     forecastProvider: { fetch: async () => [] },
-    repositories: { surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {

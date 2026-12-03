@@ -53,7 +53,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
 | [Hello (boilerplate demo)](docs/features/hello.md) | released | - | Hello template - POST a name (stored in Postgres, answers "hello <name>"), GET recent greetings and seeded users. | `GET /v1/hello`<br>`POST /v1/hello` |
-| [Authentication](docs/features/auth.md) | planned | - | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
+| [Authentication](docs/features/auth.md) | in-progress | - | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -66,6 +66,10 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 
 | Method | Path | Summary | Auth | Operation |
 |---|---|---|---|---|
+| POST | `/v1/auth/login` | Sign in with email and password | public | `login` |
+| POST | `/v1/auth/logout` | Revoke the current session and clear auth cookies | public | `logout` |
+| POST | `/v1/auth/refresh` | Rotate the refresh token and issue a new access token | refreshCookie | `refreshSession` |
+| GET | `/v1/auth/whoami` | Return the authenticated user (session bootstrap) | accessCookie | `whoami` |
 | GET | `/v1/hello` | Boilerplate demo: greeting plus the most recent users read from the database | public | `showHello` |
 | POST | `/v1/hello` | Boilerplate demo: store a greeting for the given name and answer "hello <name>" | public | `createHello` |
 
@@ -82,6 +86,8 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 **Unreleased (merged into dev)**
 
+_Added_
+- Authentication (002): POST /v1/auth/login, /refresh, /logout and GET /v1/auth/whoami per contracts/openapi/auth.yaml 2.0.0 - httpOnly cookie sessions, 15-min JWT access token, rotating refresh tokens stored as SHA-256 hashes in Postgres (refresh_tokens) with reuse detection, global double-submit CSRF, in-memory rate limits (global 300 / 15 min, login 10 failed / 15 min), no user enumeration. User reshaped per ADR 0007 (displayName, platformRole, email verification, sport, region).
 _Security_
 - Security hardening: GitHub Actions pinned to commit SHAs; README table escaping fixed (CodeQL); SECURITY.md; squash merges into dev. effect 3.22.5 + minimatch 11 overrides; typecheck generates the Prisma client first (fresh clones).
 _Changed_

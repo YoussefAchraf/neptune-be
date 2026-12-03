@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "et-be API",
+    "title": "Neptune API",
     "version": "1.0.0"
   },
   "servers": [
@@ -11,6 +11,208 @@
     }
   ],
   "paths": {
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Sign in with email and password",
+        "description": "Exempt from CSRF. Rate limited per IP (10 failed attempts per 15 min). Unknown email and wrong password return the same 401. 403 only after a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED.",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in. Sets accessToken, refreshToken (httpOnly) and csrfToken (readable) cookies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON (code VALIDATION_FAILED, no details)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Email or password incorrect (code INVALID_CREDENTIALS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account disabled (FORBIDDEN) or email not verified (EMAIL_NOT_VERIFIED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "summary": "Rotate the refresh token and issue a new access token",
+        "description": "Requires the refreshToken cookie and X-CSRF-Token. Reuse of a rotated refresh token revokes the whole session (401).",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "refreshCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "description": "Value of the csrfToken cookie (double submit)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session refreshed. New accessToken, refreshToken and csrfToken cookies set."
+          },
+          "401": {
+            "description": "Missing, expired or invalid session (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or mismatching CSRF token (code CSRF_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Revoke the current session and clear auth cookies",
+        "description": "Idempotent - succeeds even with a missing or expired session.",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "description": "Value of the csrfToken cookie (double submit)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed out. Auth cookies cleared."
+          },
+          "403": {
+            "description": "Missing or mismatching CSRF token (code CSRF_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/whoami": {
+      "get": {
+        "operationId": "whoami",
+        "summary": "Return the authenticated user (session bootstrap)",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid session (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/hello": {
       "get": {
         "operationId": "showHello",
@@ -107,6 +309,10 @@
               "NOT_FOUND",
               "CONFLICT",
               "RATE_LIMITED",
+              "TOKEN_INVALID",
+              "EMAIL_NOT_VERIFIED",
+              "CONSENT_REQUIRED",
+              "FORECAST_UNAVAILABLE",
               "INTERNAL_ERROR"
             ]
           },
@@ -115,14 +321,153 @@
           }
         }
       },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        }
+      },
       "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "platformRole",
+          "status",
+          "emailVerified",
+          "healthConsent",
+          "preferredSport",
+          "homeRegion",
+          "organization",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "platformRole": {
+            "type": "string",
+            "enum": [
+              "waterman",
+              "moderator",
+              "super_admin"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "healthConsent": {
+            "type": "boolean"
+          },
+          "preferredSport": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "surf",
+              "bodyboard",
+              "kitesurf",
+              "windsurf",
+              "sup",
+              "swim",
+              "other"
+            ]
+          },
+          "homeRegion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationMembership"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationMembership": {
+        "type": "object",
+        "nullable": true,
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "orgRole"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orgRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "admin"
+            ]
+          }
+        }
+      },
+      "UserEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "UserSummary": {
         "type": "object",
         "required": [
           "id",
           "email",
-          "firstname",
-          "lastname",
-          "roleName",
+          "displayName",
+          "platformRole",
           "status",
           "createdAt"
         ],
@@ -135,17 +480,15 @@
             "type": "string",
             "format": "email"
           },
-          "firstname": {
+          "displayName": {
             "type": "string"
           },
-          "lastname": {
-            "type": "string"
-          },
-          "roleName": {
+          "platformRole": {
             "type": "string",
             "enum": [
-              "admin",
-              "member"
+              "waterman",
+              "moderator",
+              "super_admin"
             ]
           },
           "status": {
@@ -199,7 +542,7 @@
           "users": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/User"
+              "$ref": "#/components/schemas/UserSummary"
             }
           },
           "greetings": {
@@ -241,7 +584,36 @@
         }
       }
     },
+    "securitySchemes": {
+      "accessCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "accessToken"
+      },
+      "refreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken"
+      }
+    },
     "responses": {
+      "RateLimited": {
+        "description": "Too many requests (code RATE_LIMITED, Retry-After header in seconds)",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
       "ValidationFailed": {
         "description": "Request does not match the schema (code VALIDATION_FAILED, details.fields)",
         "content": {

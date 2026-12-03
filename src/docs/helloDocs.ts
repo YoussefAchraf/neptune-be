@@ -44,7 +44,7 @@ export const helloPaths = {
 } as const;
 
 export const helloSchemas = {
-  User: {
+  UserSummary: {
     type: 'object',
     required: ['id', 'email', 'displayName', 'platformRole', 'status', 'createdAt'],
     properties: {
@@ -70,7 +70,7 @@ export const helloSchemas = {
     required: ['message', 'users', 'greetings'],
     properties: {
       message: { type: 'string', example: 'hello' },
-      users: { type: 'array', items: { $ref: '#/components/schemas/User' } },
+      users: { type: 'array', items: { $ref: '#/components/schemas/UserSummary' } },
       greetings: { type: 'array', items: { $ref: '#/components/schemas/Greeting' } },
     },
   },

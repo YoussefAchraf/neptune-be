@@ -39,6 +39,7 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     // Real adapters: the JWT service and the token generator are pure (no I/O), so e2e tests sign and verify real tokens.
     accessTokens: new JwtAccessTokenService(TEST_JWT_SECRET, 900),
     secureTokens: new CryptoSecureTokenGenerator(),
+    authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     repositories: { users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens },
     probes: [probe],
   };
@@ -46,6 +47,7 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     corsOrigins: ['http://localhost:3000'],
     requestBodyLimit: '100kb',
     demoRoutes: options.demoRoutes ?? true,
+    trustProxy: false,
   });
   return { app, deps, store, greetings, refreshTokens, clock, probe };
 }

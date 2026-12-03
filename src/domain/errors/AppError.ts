@@ -40,4 +40,12 @@ export class AppError extends Error {
   static forbidden(message = 'Not allowed'): AppError {
     return new AppError(ERROR_CODES.FORBIDDEN, message, 403);
   }
+
+  static csrfInvalid(): AppError {
+    return new AppError(ERROR_CODES.CSRF_INVALID, 'Missing or invalid CSRF token', 403);
+  }
+
+  static rateLimited(): AppError {
+    return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
+  }
 }

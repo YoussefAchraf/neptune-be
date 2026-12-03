@@ -30,6 +30,13 @@ export interface IRepositories {
   refreshTokens: IRefreshTokenRepository;
 }
 
+/** Auth settings from config (plain values, no I/O): session lifetime and cookie scope. */
+export interface IAuthSettings {
+  refreshTokenTtlMs: number;
+  refreshCookiePath: string;
+  cookieSecure: boolean;
+}
+
 export interface ISharedDependencies {
   logger: ILogger;
   clock: IClock;
@@ -37,6 +44,7 @@ export interface ISharedDependencies {
   hasher: IPasswordHasher;
   accessTokens: IAccessTokenService;
   secureTokens: ISecureTokenGenerator;
+  authSettings: IAuthSettings;
   repositories: IRepositories;
   probes: IReadinessProbe[];
 }

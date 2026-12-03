@@ -5,6 +5,7 @@
  * RULES    Add one spread per feature. Keep it deterministic (plain objects, no dates) so the CI drift
  *          check only fails on real changes.
  */
+import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
 import { helloPaths, helloSchemas } from './helloDocs';
 
 const ERROR_CODE_VALUES = [
@@ -16,14 +17,19 @@ const ERROR_CODE_VALUES = [
   'NOT_FOUND',
   'CONFLICT',
   'RATE_LIMITED',
+  'TOKEN_INVALID',
+  'EMAIL_NOT_VERIFIED',
+  'CONSENT_REQUIRED',
+  'FORECAST_UNAVAILABLE',
   'INTERNAL_ERROR',
 ];
 
 export const swaggerSpec = {
   openapi: '3.0.3',
-  info: { title: 'et-be API', version: '1.0.0' },
+  info: { title: 'Neptune API', version: '1.0.0' },
   servers: [{ url: '/v1', description: 'Versioned API base path (same convention as contracts/openapi)' }],
   paths: {
+    ...authPaths,
     ...helloPaths,
   },
   components: {
@@ -37,9 +43,18 @@ export const swaggerSpec = {
           details: { type: 'object' },
         },
       },
+      ...authSchemas,
       ...helloSchemas,
     },
+    securitySchemes: {
+      ...authSecuritySchemes,
+    },
     responses: {
+      RateLimited: {
+        description: 'Too many requests (code RATE_LIMITED, Retry-After header in seconds)',
+        headers: { 'Retry-After': { schema: { type: 'integer' } } },
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+      },
       ValidationFailed: {
         description: 'Request does not match the schema (code VALIDATION_FAILED, details.fields)',
         content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },

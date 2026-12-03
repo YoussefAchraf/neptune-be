@@ -36,6 +36,11 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
     hasher: new BcryptPasswordHasher(),
     accessTokens: new JwtAccessTokenService(config.auth.accessTokenSecret, config.auth.accessTokenTtlSeconds),
     secureTokens: new CryptoSecureTokenGenerator(),
+    authSettings: {
+      refreshTokenTtlMs: config.auth.refreshTokenTtlDays * 24 * 60 * 60 * 1000,
+      refreshCookiePath: config.auth.refreshCookiePath,
+      cookieSecure: config.auth.cookieSecure,
+    },
     repositories: {
       users: new PgUserRepository(database.prisma),
       userReads: new PgUserReadRepository(database.prisma),

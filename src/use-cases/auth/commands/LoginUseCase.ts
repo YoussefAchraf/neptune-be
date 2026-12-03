@@ -7,12 +7,12 @@
  *          403 only AFTER a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED. Never log the email.
  */
 import type { ISessionTokens, IssueSessionUseCase } from './IssueSessionUseCase';
-import type { User } from '../../../domain/entities/User';
 import { AppError } from '../../../domain/errors/AppError';
 import { ERROR_CODES } from '../../../domain/errors/errorCodes';
 import type { ILogger } from '../../../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../../../domain/interfaces/IPasswordHasher';
 import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
+import type { ICurrentUserView } from '../queries/GetCurrentUserUseCase';
 
 export interface ILoginCommand {
   email: string;
@@ -20,7 +20,8 @@ export interface ILoginCommand {
 }
 
 export interface ILoginResult {
-  user: User;
+  /** Same view as GET /whoami so the client gets one user shape (organization joins in task 010). */
+  user: ICurrentUserView;
   tokens: ISessionTokens;
 }
 
@@ -49,7 +50,22 @@ export class LoginUseCase {
 
     const tokens = await this.issueSession.execute({ userId: user.id, platformRole: user.platformRole });
     this.logger.info('auth.login', { userId: user.id });
-    return { user, tokens };
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        platformRole: user.platformRole,
+        status: user.status,
+        emailVerifiedAt: user.emailVerifiedAt,
+        healthConsentAt: user.healthConsentAt,
+        preferredSport: user.preferredSport,
+        homeRegion: user.homeRegion,
+        createdAt: user.createdAt,
+        organization: null,
+      },
+      tokens,
+    };
   }
 }
 

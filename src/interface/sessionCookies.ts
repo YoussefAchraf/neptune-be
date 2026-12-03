@@ -1,6 +1,12 @@
 /**
  * LAYER    interface
- * ROLE     Writes and clears session cookies.
+ * ROLE     The ONLY owner of the session cookies (conventions.md section 5), shared by every controller that
+ *          opens or closes a session (auth: login / refresh / logout; account: email confirmation, password change):
+ *            accessToken   httpOnly, sameSite lax,    path /,                    max-age = JWT TTL
+ *            refreshToken  httpOnly, sameSite strict, path REFRESH_COOKIE_PATH, max-age = refresh-token TTL
+ *            csrfToken     readable, sameSite lax,    path /,                    max-age = refresh-token TTL
+ *          `secure` follows COOKIE_SECURE (true in production).
+ * RULES    Tokens are never logged or put in a response body. clearCookie must reuse the exact name + path + flags.
  */
 import type { CookieOptions, Response } from 'express';
 import type { ISessionTokens } from '../use-cases/auth/commands/IssueSessionUseCase';

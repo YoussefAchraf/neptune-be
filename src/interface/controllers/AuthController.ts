@@ -1,6 +1,7 @@
 /**
  * LAYER    interface/controllers
- * ROLE     HTTP adapter of the auth feature.
+ * ROLE     HTTP adapter of the auth feature (contracts/openapi/auth.yaml 2.0.0). Session cookies are written and
+ *          cleared through interface/sessionCookies.ts (flags documented there).
  * PATTERN  Controller with injected use cases + cookie settings. Methods named by intent.
  * RULES    No business logic; expected failures are AppErrors for the global handler. Tokens are never
  *          logged or put in a response body.
@@ -51,7 +52,6 @@ export class AuthController {
     const view = await this.getCurrentUser.execute({ userId });
     res.status(200).json(presentCurrentUser(view));
   }
-
 }
 
 function readCookie(req: Request, name: string): string | undefined {

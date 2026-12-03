@@ -45,6 +45,10 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.CSRF_INVALID, 'Missing or invalid CSRF token', 403);
   }
 
+  static tokenInvalid(): AppError {
+    return new AppError(ERROR_CODES.TOKEN_INVALID, 'Invalid or expired link', 400);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

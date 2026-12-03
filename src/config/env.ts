@@ -33,6 +33,16 @@ const envSchema = z.object({
   REFRESH_COOKIE_PATH: z.string().startsWith('/').default('/api/v1/auth'),
   // Secure cookies (HTTPS only). Defaults to true in production.
   COOKIE_SECURE: booleanString.optional(),
+  // Account emails (task 003). Links in emails point to the FRONTEND origin. Without SMTP_HOST, emails are not sent
+  // (LogOnlyAccountMailer logs "email.not_sent"): fine for tests and first deploys, never for real users.
+  APP_BASE_URL: z.string().url().default('http://localhost:3000'),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  // true = implicit TLS (port 465); false = STARTTLS upgrade when the server offers it (587, Brevo).
+  SMTP_SECURE: booleanString.default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default('Neptune <no-reply@neptune.local>'),
   // Express 'trust proxy': false, true, or a hop count. Needed for the client IP behind Render (rate limits).
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
@@ -57,6 +67,12 @@ export interface IAppConfig {
     readonly cookieSecure: boolean;
   };
   readonly trustProxy: boolean | number;
+  readonly mail: {
+    readonly appBaseUrl: string;
+    readonly from: string;
+    /** null = SMTP not configured: emails are logged as not sent. */
+    readonly smtp: { readonly host: string; readonly port: number; readonly secure: boolean; readonly user?: string; readonly password?: string } | null;
+  };
 }
 
 export function loadConfig(source: Record<string, string | undefined> = process.env): IAppConfig {
@@ -86,5 +102,12 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     }),
     trustProxy: env.TRUST_PROXY,
+    mail: Object.freeze({
+      appBaseUrl: env.APP_BASE_URL.replace(/\/+$/, ''),
+      from: env.MAIL_FROM,
+      smtp: env.SMTP_HOST
+        ? Object.freeze({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, user: env.SMTP_USER, password: env.SMTP_PASSWORD })
+        : null,
+    }),
   });
 }

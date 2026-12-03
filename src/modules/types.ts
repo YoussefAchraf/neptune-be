@@ -10,7 +10,9 @@
  */
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
+import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IClock } from '../domain/interfaces/IClock';
+import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
 import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
@@ -28,6 +30,7 @@ export interface IRepositories {
   greetings: IGreetingRepository;
   greetingReads: IGreetingReadRepository;
   refreshTokens: IRefreshTokenRepository;
+  emailTokens: IEmailTokenRepository;
 }
 
 /** Auth settings from config (plain values, no I/O): session lifetime and cookie scope. */
@@ -45,6 +48,7 @@ export interface ISharedDependencies {
   accessTokens: IAccessTokenService;
   secureTokens: ISecureTokenGenerator;
   authSettings: IAuthSettings;
+  accountMailer: IAccountMailer;
   repositories: IRepositories;
   probes: IReadinessProbe[];
 }

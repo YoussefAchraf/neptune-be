@@ -24,6 +24,14 @@ store - never commit `.env`.
 | `COOKIE_SECURE` | now | no | `true` in production | `Secure` flag on auth cookies (HTTPS only); host-only cookies (no domain) |
 | `TRUST_PROXY` | now | no | `false` | Express trust proxy: `false`, `true` or a hop count (`1` behind nginx / Render) - client IP for rate limits |
 
+| `APP_BASE_URL` | now | no | `http://localhost:3000` | Frontend origin for account email links |
+| `SMTP_HOST` | now | no | - | SMTP host. Leave unset to disable delivery |
+| `SMTP_PORT` | now | no | `587` | SMTP port |
+| `SMTP_SECURE` | now | no | `false` | Implicit TLS |
+| `SMTP_USER` | now | no | - | SMTP login |
+| `SMTP_PASSWORD` | now | no | - | SMTP password from the secret store |
+| `MAIL_FROM` | now | no | `Neptune <no-reply@neptune.local>` | Account email sender |
+
 Compose-only: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `PGADMIN_PASSWORD`,
 `DEV_PORT`, `PGADMIN_PORT`. New variables are added to `env.ts`, `.env.example` and this table in the same change.
 

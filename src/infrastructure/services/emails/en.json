@@ -1,0 +1,28 @@
+{
+  "verify": {
+    "subject": "Confirm your email address - Neptune",
+    "greeting": "Hello {{name}},",
+    "lines": [
+      "Welcome to Neptune. Confirm your email address to activate your account (link valid for 48 hours):"
+    ],
+    "label": "Confirm my address",
+    "ignore": "If you did not create an account, ignore this email."
+  },
+  "existing": {
+    "subject": "You already have a Neptune account",
+    "lines": [
+      "Someone (maybe you) tried to create a Neptune account with this address, which already has one.",
+      "Sign in, or use \"Forgot password\" if you no longer remember it."
+    ],
+    "label": "Sign in",
+    "ignore": "If this was not you, ignore this email: nothing has changed."
+  },
+  "reset": {
+    "subject": "Reset your password - Neptune",
+    "lines": [
+      "You asked to reset your Neptune password. This link is valid for 1 hour:"
+    ],
+    "label": "Choose a new password",
+    "ignore": "If you did not ask for this, ignore this email: your password stays the same."
+  }
+}

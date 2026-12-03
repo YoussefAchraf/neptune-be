@@ -9,6 +9,7 @@
  *          request-scoped state here.
  */
 import type { Router } from 'express';
+import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
 import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
@@ -16,6 +17,8 @@ import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
+import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshTokenRepository';
+import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
 import type { IUserReadRepository } from '../domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
@@ -24,6 +27,7 @@ export interface IRepositories {
   userReads: IUserReadRepository;
   greetings: IGreetingRepository;
   greetingReads: IGreetingReadRepository;
+  refreshTokens: IRefreshTokenRepository;
 }
 
 export interface ISharedDependencies {
@@ -31,6 +35,8 @@ export interface ISharedDependencies {
   clock: IClock;
   ids: IIdGenerator;
   hasher: IPasswordHasher;
+  accessTokens: IAccessTokenService;
+  secureTokens: ISecureTokenGenerator;
   repositories: IRepositories;
   probes: IReadinessProbe[];
 }

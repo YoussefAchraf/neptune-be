@@ -3,6 +3,7 @@
  * ROLE     Strict HTTP request schemas for account operations in account.yaml.
  */
 import { z } from 'zod';
+import { WATER_SPORTS } from '../../domain/constants/waterSports';
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const locale = z.enum(['fr', 'en']);
@@ -16,7 +17,7 @@ export const tokenBodySchema = z.strictObject({ token });
 export const confirmPasswordResetBodySchema = z.strictObject({ token, newPassword });
 export const updateProfileBodySchema = z.strictObject({
   displayName: displayName.optional(),
-  preferredSport: z.enum(['surf', 'bodyboard', 'kitesurf', 'windsurf', 'sup', 'swim', 'other']).nullable().optional(),
+  preferredSport: z.enum(WATER_SPORTS).nullable().optional(),
   homeRegion: z.string().max(100).nullable().optional(),
 }).refine((body) => Object.values(body).some((value) => value !== undefined), 'At least one profile field is required');
 export const changePasswordBodySchema = z.strictObject({ currentPassword: z.string().min(1).max(128), newPassword });

@@ -88,7 +88,7 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**Unreleased (merged into dev)**
+**0.3.0 - 2026-12-03**
 
 _Added_
 - Account endpoints (003): register, email verification (resend + confirm, signs in), password reset (request + confirm, revokes sessions), profile update, password change; per-IP and per-email rate limits; no user enumeration.
@@ -98,11 +98,6 @@ _Added_
 - Basic CSV export (008): GET /v1/admin/exports/surf-sessions.csv (super admin), streamed, pseudonymized, hour-rounded times, formula-injection guard, export_audits row.
 _Removed_
 - Hello demo slice (004): routes, use cases, docs and the greetings table (migration drop_greetings).
-
-**0.2.0 - 2026-12-03**
-
-_Added_
-- Account foundations, part 1 (003): no HTTP route yet - email_tokens table (hashed, single-use verify/reset tokens), account use cases (register, email verification, password reset, profile, change password), SMTP account mailer (nodemailer; Mailpit locally, Brevo in production) with fr/en templates, mail settings (APP_BASE_URL, SMTP_*, MAIL_FROM).
 
 <!-- AUTO-GENERATED:CHANGES:END -->
 

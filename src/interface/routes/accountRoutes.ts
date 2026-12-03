@@ -21,6 +21,8 @@ export function accountRoutes({ controller, authenticate }: { controller: Accoun
     handler: (_req: Request, _res: Response, next: NextFunction) => next(AppError.rateLimited()),
   };
   const perIp = rateLimit({ ...options, limit: 20 });
+  // Signed-in writes: change-password checks the current password, so it must not be brute-forceable.
+  const perIpSignedIn = rateLimit({ ...options, limit: 30 });
   const perEmail = rateLimit({
     ...options,
     limit: 5,
@@ -32,7 +34,7 @@ export function accountRoutes({ controller, authenticate }: { controller: Accoun
   router.post('/email-verification/confirm', perIp, validate({ body: tokenBodySchema }), (req, res) => controller.confirmEmailVerification(req, res));
   router.post('/password-reset', perIp, validate({ body: emailRequestBodySchema }), perEmail, (req, res) => controller.requestPasswordReset(req, res));
   router.post('/password-reset/confirm', perIp, validate({ body: confirmPasswordResetBodySchema }), (req, res) => controller.confirmPasswordReset(req, res));
-  router.patch('/', authenticate, validate({ body: updateProfileBodySchema }), (req, res) => controller.updateProfile(req, res));
-  router.put('/password', authenticate, validate({ body: changePasswordBodySchema }), (req, res) => controller.changePassword(req, res));
+  router.patch('/', perIpSignedIn, authenticate, validate({ body: updateProfileBodySchema }), (req, res) => controller.updateProfile(req, res));
+  router.put('/password', perIpSignedIn, authenticate, validate({ body: changePasswordBodySchema }), (req, res) => controller.changePassword(req, res));
   return router;
 }

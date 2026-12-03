@@ -26,7 +26,6 @@ import type { ISharedDependencies } from './modules/types';
 export interface IAppOptions {
   corsOrigins: string[];
   requestBodyLimit: string;
-  demoRoutes: boolean;
   /** Express "trust proxy": false, true, or the number of proxy hops in front of the app (req.ip for rate limits). */
   trustProxy: boolean | number;
 }
@@ -45,7 +44,7 @@ export function buildApp(deps: ISharedDependencies, options: IAppOptions): Expre
   app.use(globalRateLimit());
   app.use(csrfMiddleware());
 
-  for (const createModule of featureModules({ demoRoutes: options.demoRoutes })) {
+  for (const createModule of featureModules()) {
     const feature = createModule(deps);
     app.use(`/v1${feature.basePath}`, feature.router);
     deps.logger.debug('module.mounted', { name: feature.name, path: `/v1${feature.basePath}` });

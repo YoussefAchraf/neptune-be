@@ -119,16 +119,6 @@ model EmailToken {
   @@map("email_tokens")
 }
 
-// Greeting - what the hello page stores: POST /v1/hello { name } inserts a row, GET /v1/hello lists them.
-model Greeting {
-  id        String   @id @db.Uuid
-  name      String   @db.VarChar(60)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
-  @@map("greetings")
-}
-
 enum SpotSeabed {
   sand
   rock

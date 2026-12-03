@@ -11,8 +11,6 @@ import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
-import { PgGreetingReadRepository } from '../infrastructure/repositories/PgGreetingReadRepository';
-import { PgGreetingRepository } from '../infrastructure/repositories/PgGreetingRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
 import { PgUserReadRepository } from '../infrastructure/repositories/PgUserReadRepository';
@@ -53,8 +51,6 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       spotReads: new PgSpotReadRepository(database.prisma),
       users: new PgUserRepository(database.prisma),
       userReads: new PgUserReadRepository(database.prisma),
-      greetings: new PgGreetingRepository(database.prisma),
-      greetingReads: new PgGreetingReadRepository(database.prisma),
       emailTokens: new PgEmailTokenRepository(database.prisma),
       refreshTokens: new PgRefreshTokenRepository(database.prisma),
     },

@@ -5,16 +5,14 @@
  */
 import { createAccountModule } from './accountModule';
 import { createAuthModule } from './authModule';
-import { createHelloModule } from './helloModule';
 import { createSpotModule } from './spotModule';
 import type { FeatureModuleFactory } from './types';
 
-export function featureModules(options: { demoRoutes: boolean }): FeatureModuleFactory[] {
+export function featureModules(): FeatureModuleFactory[] {
   return [
     createAuthModule,
     createAccountModule,
     createSpotModule,
-    ...(options.demoRoutes ? [createHelloModule] : []),
     // createProjectsModule,   <- one line per real feature
   ];
 }

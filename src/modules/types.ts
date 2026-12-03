@@ -13,8 +13,6 @@ import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenServi
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
-import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
-import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
@@ -30,8 +28,6 @@ export interface IRepositories {
   spotReads: ISpotReadRepository;
   users: IUserRepository;
   userReads: IUserReadRepository;
-  greetings: IGreetingRepository;
-  greetingReads: IGreetingReadRepository;
   refreshTokens: IRefreshTokenRepository;
   emailTokens: IEmailTokenRepository;
 }

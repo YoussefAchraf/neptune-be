@@ -11,11 +11,11 @@
 // - Additive migrations first; destructive changes ship in two deploys.
 
 generator client {
-  provider      = "prisma-client"
-  output        = "../src/generated/prisma"
-  moduleFormat  = "cjs"                                   // project compiles to CommonJS (tsc + ts-jest)
-  importFileExtension = ""                                // extensionless imports: ts-node (dev, scripts) cannot map ./x.js to x.ts in CJS
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]  // Alpine runtime image
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs" // project compiles to CommonJS (tsc + ts-jest)
+  importFileExtension = "" // extensionless imports: ts-node (dev, scripts) cannot map ./x.js to x.ts in CJS
+  binaryTargets       = ["native", "linux-musl-openssl-3.0.x"] // Alpine runtime image
 }
 
 datasource db {
@@ -54,22 +54,27 @@ enum WaterSport {
 }
 
 model User {
-  id                   String        @id @db.Uuid
-  email                String        @unique @db.VarChar(254) // stored lowercase by the User entity
-  passwordHash         String        @map("password_hash")
-  displayName          String        @map("display_name") @db.VarChar(50)
-  platformRole         PlatformRole  @default(waterman) @map("platform_role")
-  status               UserStatus    @default(active)
-  emailVerifiedAt      DateTime?     @map("email_verified_at") @db.Timestamptz(3)
-  preferredSport       WaterSport?   @map("preferred_sport")
-  homeRegion           String?       @map("home_region") @db.VarChar(100)
-  healthConsentAt      DateTime?     @map("health_consent_at") @db.Timestamptz(3)
-  healthConsentVersion String?       @map("health_consent_version") @db.VarChar(20)
-  deletionRequestedAt  DateTime?     @map("deletion_requested_at") @db.Timestamptz(3)
-  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  exportAudits ExportAudit[]
+  surfSessions SurfSession[]
+  id                   String         @id @db.Uuid
+  email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
+  passwordHash         String         @map("password_hash")
+  displayName          String         @map("display_name") @db.VarChar(50)
+  platformRole         PlatformRole   @default(waterman) @map("platform_role")
+  status               UserStatus     @default(active)
+  emailVerifiedAt      DateTime?      @map("email_verified_at") @db.Timestamptz(3)
+  preferredSport       WaterSport?    @map("preferred_sport")
+  homeRegion           String?        @map("home_region") @db.VarChar(100)
+  healthConsentAt      DateTime?      @map("health_consent_at") @db.Timestamptz(3)
+  healthConsentVersion String?        @map("health_consent_version") @db.VarChar(20)
+  deletionRequestedAt  DateTime?      @map("deletion_requested_at") @db.Timestamptz(3)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens        RefreshToken[]
   emailTokens          EmailToken[]
+
+  submittedSpots Spot[] @relation("SubmittedSpots")
+  verifiedSpots  Spot[] @relation("VerifiedSpots")
 
   @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
   @@map("users")
@@ -116,12 +121,145 @@ model EmailToken {
   @@map("email_tokens")
 }
 
-// Greeting - what the hello page stores: POST /v1/hello { name } inserts a row, GET /v1/hello lists them.
-model Greeting {
-  id        String   @id @db.Uuid
-  name      String   @db.VarChar(60)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+enum SpotSeabed {
+  sand
+  rock
+  reef
+  mixed
+  unknown
 
-  @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
-  @@map("greetings")
+  @@map("spot_seabed")
+}
+
+enum SpotBreakType {
+  beach
+  reef
+  point
+  rivermouth
+  other
+
+  @@map("spot_break_type")
+}
+
+enum SpotStatus {
+  pending
+  verified
+  rejected
+
+  @@map("spot_status")
+}
+
+model Spot {
+  surfSessions SurfSession[]
+  id            String        @id @db.Uuid
+  name          String        @db.VarChar(100)
+  city          String        @db.VarChar(100)
+  countryCode   String        @map("country_code") @db.Char(2)
+  adminAreaCode String        @map("admin_area_code") @db.VarChar(10)
+  lat           Float
+  lng           Float
+  timezone      String
+  seabed        SpotSeabed
+  breakType     SpotBreakType @map("break_type")
+  status        SpotStatus    @default(pending)
+  submittedBy   String?       @map("submitted_by") @db.Uuid
+  verifiedBy    String?       @map("verified_by") @db.Uuid
+  submitter     User?         @relation("SubmittedSpots", fields: [submittedBy], references: [id], onDelete: SetNull)
+  verifier      User?         @relation("VerifiedSpots", fields: [verifiedBy], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  forecast SpotForecast?
+
+  @@unique([countryCode, city, name])
+  @@index([status, lat, lng])
+  @@index([submittedBy])
+  @@index([verifiedBy])
+  @@map("spots")
+}
+
+model SpotForecast {
+  spotId String @id @map("spot_id") @db.Uuid
+  fetchedAt DateTime @map("fetched_at") @db.Timestamptz(3)
+  source String
+  hours Json
+  spot Spot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+
+  @@map("spot_forecasts")
+}
+
+enum SessionProduct {
+  sunscreen
+  perfume_deodorant
+  moisturizer
+  makeup
+  fuel
+  cigarettes
+  fertilizers_pesticides
+  paints
+  other
+}
+
+enum SessionPollutionLevel {
+  none
+  low
+  moderate
+  high
+}
+
+enum SessionPollutionType {
+  debris
+  chemical
+  bacteriological
+}
+
+enum SessionReviewStatus {
+  not_flagged
+  unreviewed
+  validated
+  rejected
+}
+
+model SurfSession {
+  id String @id @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  spotId String @map("spot_id") @db.Uuid
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  spot Spot @relation(fields: [spotId], references: [id], onDelete: Restrict)
+  startedAt DateTime @map("started_at") @db.Timestamptz(3)
+  endedAt DateTime @map("ended_at") @db.Timestamptz(3)
+  durationMinutes Int @map("duration_minutes")
+  swimmersCount Int? @map("swimmers_count")
+  watermenCount Int? @map("watermen_count")
+  fishingBoatsCount Int? @map("fishing_boats_count")
+  leisureBoatsCount Int? @map("leisure_boats_count")
+  sailingBoatsCount Int? @map("sailing_boats_count")
+  productsUsed SessionProduct[] @map("products_used")
+  productsOther String? @map("products_other") @db.VarChar(100)
+  pollutionLevel SessionPollutionLevel @map("pollution_level")
+  pollutionTypes SessionPollutionType[] @map("pollution_types")
+  notes String? @db.VarChar(500)
+  forecastAtSession Json? @map("forecast_at_session")
+  reviewStatus SessionReviewStatus @map("review_status")
+  healthReminderSentAt DateTime? @map("health_reminder_sent_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([spotId, startedAt])
+  @@map("surf_sessions")
+}
+
+model ExportAudit {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  actor          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  format         String
+  filters        Json
+  rowCount       Int      @map("row_count")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("export_audits")
 }

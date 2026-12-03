@@ -35,6 +35,8 @@ const envSchema = z.object({
   COOKIE_SECURE: booleanString.optional(),
   // Account emails (task 003). Links in emails point to the FRONTEND origin. Without SMTP_HOST, emails are not sent
   // (LogOnlyAccountMailer logs "email.not_sent"): fine for tests and first deploys, never for real users.
+  OPEN_METEO_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://api.open-meteo.com'),
+  OPEN_METEO_MARINE_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://marine-api.open-meteo.com'),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
   SMTP_HOST: z.string().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
@@ -66,6 +68,7 @@ export interface IAppConfig {
     readonly refreshCookiePath: string;
     readonly cookieSecure: boolean;
   };
+  readonly forecast: { readonly weatherBaseUrl: string; readonly marineBaseUrl: string };
   readonly trustProxy: boolean | number;
   readonly mail: {
     readonly appBaseUrl: string;
@@ -102,6 +105,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     }),
     trustProxy: env.TRUST_PROXY,
+    forecast: Object.freeze({ weatherBaseUrl: env.OPEN_METEO_BASE_URL, marineBaseUrl: env.OPEN_METEO_MARINE_BASE_URL }),
     mail: Object.freeze({
       appBaseUrl: env.APP_BASE_URL.replace(/\/+$/, ''),
       from: env.MAIL_FROM,

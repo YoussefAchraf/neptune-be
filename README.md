@@ -53,7 +53,6 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
-| [Hello (boilerplate demo)](docs/features/hello.md) | released | - | Hello template - POST a name (stored in Postgres, answers "hello <name>"), GET recent greetings and seeded users. | `GET /v1/hello`<br>`POST /v1/hello` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -66,12 +65,17 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 
 | Method | Path | Summary | Auth | Operation |
 |---|---|---|---|---|
+| PATCH | `/v1/account` | Update the caller's profile | accessCookie | `updateProfile` |
+| POST | `/v1/account/email-verification` | Send a new verification link | public | `resendEmailVerification` |
+| POST | `/v1/account/email-verification/confirm` | Verify the email address and sign in | public | `confirmEmailVerification` |
+| PUT | `/v1/account/password` | Change the caller's password | accessCookie | `changePassword` |
+| POST | `/v1/account/password-reset` | Send a password reset link | public | `requestPasswordReset` |
+| POST | `/v1/account/password-reset/confirm` | Set a new password with a reset token | public | `confirmPasswordReset` |
+| POST | `/v1/account/register` | Create an account and send the verification email | public | `register` |
 | POST | `/v1/auth/login` | Sign in with email and password | public | `login` |
 | POST | `/v1/auth/logout` | Revoke the current session and clear auth cookies | public | `logout` |
 | POST | `/v1/auth/refresh` | Rotate the refresh token and issue a new access token | refreshCookie | `refreshSession` |
 | GET | `/v1/auth/whoami` | Return the authenticated user (session bootstrap) | accessCookie | `whoami` |
-| GET | `/v1/hello` | Boilerplate demo: greeting plus the most recent users read from the database | public | `showHello` |
-| POST | `/v1/hello` | Boilerplate demo: store a greeting for the given name and answer "hello <name>" | public | `createHello` |
 
 <!-- AUTO-GENERATED:API:END -->
 
@@ -83,6 +87,17 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
+
+**Unreleased (merged into dev)**
+
+_Added_
+- Account endpoints (003): register, email verification (resend + confirm, signs in), password reset (request + confirm, revokes sessions), profile update, password change; per-IP and per-email rate limits; no user enumeration.
+- Spots catalog (004): spots table, GET /v1/spots (bbox, accent-insensitive q) and GET /v1/spots/{id}; 42 curated FR/ES/PT/GB spots (`npm run db:seed-spots`, idempotent).
+- Spot forecast (005): GET /v1/spots/{id}/forecast from Open-Meteo marine + weather (5 s timeout), spot_forecasts cache refreshed lazily after 3 h, stale fallback, 503 FORECAST_UNAVAILABLE.
+- Surf sessions API (006): POST /v1/surf-sessions, GET /v1/surf-sessions/mine (keyset), GET and PATCH /v1/surf-sessions/{id}; spot-local times converted to UTC (DST-safe), duration derived, forecast copied at creation, moderation flag rule.
+- Basic CSV export (008): GET /v1/admin/exports/surf-sessions.csv (super admin), streamed, pseudonymized, hour-rounded times, formula-injection guard, export_audits row.
+_Removed_
+- Hello demo slice (004): routes, use cases, docs and the greetings table (migration drop_greetings).
 
 **0.2.0 - 2026-12-03**
 

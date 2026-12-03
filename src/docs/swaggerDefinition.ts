@@ -5,8 +5,8 @@
  * RULES    Add one spread per feature. Keep it deterministic (plain objects, no dates) so the CI drift
  *          check only fails on real changes.
  */
+import { accountParameters, accountPaths, accountResponses, accountSchemas } from './accountDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
-import { helloPaths, helloSchemas } from './helloDocs';
 
 const ERROR_CODE_VALUES = [
   'VALIDATION_FAILED',
@@ -30,7 +30,7 @@ export const swaggerSpec = {
   servers: [{ url: '/v1', description: 'Versioned API base path (same convention as contracts/openapi)' }],
   paths: {
     ...authPaths,
-    ...helloPaths,
+    ...accountPaths,
   },
   components: {
     schemas: {
@@ -44,12 +44,14 @@ export const swaggerSpec = {
         },
       },
       ...authSchemas,
-      ...helloSchemas,
+      ...accountSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,
     },
+    parameters: accountParameters,
     responses: {
+      ...accountResponses,
       RateLimited: {
         description: 'Too many requests (code RATE_LIMITED, Retry-After header in seconds)',
         headers: { 'Retry-After': { schema: { type: 'integer' } } },

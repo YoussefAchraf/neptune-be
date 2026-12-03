@@ -22,12 +22,11 @@ async function main(): Promise<void> {
   const app = buildApp(deps, {
     corsOrigins: config.corsOrigins,
     requestBodyLimit: config.requestBodyLimit,
-    demoRoutes: config.demoRoutes,
     trustProxy: config.trustProxy,
   });
 
   const server = app.listen(config.port, () => {
-    logger.info('server.started', { port: config.port, nodeEnv: config.nodeEnv, demoRoutes: config.demoRoutes });
+    logger.info('server.started', { port: config.port, nodeEnv: config.nodeEnv });
   });
 
   let stopping = false;

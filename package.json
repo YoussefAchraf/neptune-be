@@ -1,6 +1,6 @@
 {
   "name": "neptune-be",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Neptune backend - surf forecasts, surf session logbook and water-quality data API (Express 5, Clean Architecture, Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "type": "commonjs",
@@ -26,6 +26,7 @@
     "db:status": "prisma migrate status",
     "db:provision-roles": "ts-node scripts/provisionDbRoles.ts",
     "db:seed": "ts-node scripts/seedDemoUsers.ts",
+    "db:seed-spots": "ts-node scripts/seedSpots.ts",
     "db:seed-dev": "ts-node scripts/seedDevUsers.ts",
     "docs:export": "ts-node scripts/exportSwagger.ts",
     "docs:readme": "node scripts/docs-readme.mjs",

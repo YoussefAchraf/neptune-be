@@ -13,22 +13,31 @@ import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenServi
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
-import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
-import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
+import type { IExportRepository } from '../domain/interfaces/IExportRepository';
+import type { IForecastProvider } from '../domain/interfaces/IForecastProvider';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
 import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshTokenRepository';
 import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
+import type { ISpotForecastRepository } from '../domain/interfaces/ISpotForecastRepository';
+import type { ISpotReadRepository } from '../domain/interfaces/ISpotReadRepository';
+import type { ISurfSessionRepository } from '../domain/interfaces/ISurfSessionRepository';
 import type { IUserReadRepository } from '../domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
+
+
+
+
 export interface IRepositories {
+  exports: IExportRepository;
+  surfSessions: ISurfSessionRepository;
+  spotForecasts: ISpotForecastRepository;
+  spotReads: ISpotReadRepository;
   users: IUserRepository;
   userReads: IUserReadRepository;
-  greetings: IGreetingRepository;
-  greetingReads: IGreetingReadRepository;
   refreshTokens: IRefreshTokenRepository;
   emailTokens: IEmailTokenRepository;
 }
@@ -48,6 +57,7 @@ export interface ISharedDependencies {
   accessTokens: IAccessTokenService;
   secureTokens: ISecureTokenGenerator;
   authSettings: IAuthSettings;
+  forecastProvider: IForecastProvider;
   accountMailer: IAccountMailer;
   repositories: IRepositories;
   probes: IReadinessProbe[];

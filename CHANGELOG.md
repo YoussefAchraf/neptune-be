@@ -9,6 +9,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- Account endpoints (003): register, email verification (resend + confirm, signs in), password reset (request + confirm, revokes sessions), profile update, password change; per-IP and per-email rate limits; no user enumeration.
+- Spots catalog (004): spots table, GET /v1/spots (bbox, accent-insensitive q) and GET /v1/spots/{id}; 42 curated FR/ES/PT/GB spots (`npm run db:seed-spots`, idempotent).
+- Spot forecast (005): GET /v1/spots/{id}/forecast from Open-Meteo marine + weather (5 s timeout), spot_forecasts cache refreshed lazily after 3 h, stale fallback, 503 FORECAST_UNAVAILABLE.
+- Surf sessions API (006): POST /v1/surf-sessions, GET /v1/surf-sessions/mine (keyset), GET and PATCH /v1/surf-sessions/{id}; spot-local times converted to UTC (DST-safe), duration derived, forecast copied at creation, moderation flag rule.
+- Basic CSV export (008): GET /v1/admin/exports/surf-sessions.csv (super admin), streamed, pseudonymized, hour-rounded times, formula-injection guard, export_audits row.
+
+### Removed
+- Hello demo slice (004): routes, use cases, docs and the greetings table (migration drop_greetings).
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

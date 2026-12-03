@@ -6,7 +6,6 @@
 import type { Express } from 'express';
 import { FakeAccountMailer } from './fakeAccountMailer';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
-import { InMemoryGreetingStore } from './inMemoryGreetingStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
@@ -21,7 +20,6 @@ export interface ITestApp {
   app: Express;
   deps: ISharedDependencies;
   store: InMemoryUserStore;
-  greetings: InMemoryGreetingStore;
   refreshTokens: InMemoryRefreshTokenStore;
   emailTokens: InMemoryEmailTokenStore;
   accountMailer: FakeAccountMailer;
@@ -29,9 +27,8 @@ export interface ITestApp {
   probe: SwitchProbe;
 }
 
-export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
+export function buildTestApp(): ITestApp {
   const store = new InMemoryUserStore();
-  const greetings = new InMemoryGreetingStore();
   const refreshTokens = new InMemoryRefreshTokenStore();
   const emailTokens = new InMemoryEmailTokenStore();
   const accountMailer = new FakeAccountMailer();
@@ -47,14 +44,14 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     secureTokens: new CryptoSecureTokenGenerator(),
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     accountMailer,
-    repositories: { users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens, emailTokens },
+    forecastProvider: { fetch: async () => [] },
+    repositories: { exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
     corsOrigins: ['http://localhost:3000'],
     requestBodyLimit: '100kb',
-    demoRoutes: options.demoRoutes ?? true,
     trustProxy: false,
   });
-  return { app, deps, store, greetings, refreshTokens, emailTokens, accountMailer, clock, probe };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe };
 }

@@ -11,9 +11,11 @@ import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
-import { PgGreetingReadRepository } from '../infrastructure/repositories/PgGreetingReadRepository';
-import { PgGreetingRepository } from '../infrastructure/repositories/PgGreetingRepository';
+import { PgExportRepository } from '../infrastructure/repositories/PgExportRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
+import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
+import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
+import { PgSurfSessionRepository } from '../infrastructure/repositories/PgSurfSessionRepository';
 import { PgUserReadRepository } from '../infrastructure/repositories/PgUserReadRepository';
 import { PgUserRepository } from '../infrastructure/repositories/PgUserRepository';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher';
@@ -21,9 +23,13 @@ import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSec
 import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
 import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
+import { OpenMeteoForecastProvider } from '../infrastructure/services/OpenMeteoForecastProvider';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
 import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
 import { SystemClock } from '../infrastructure/services/SystemClock';
+
+
+
 
 export interface IProductionDependencies {
   deps: ISharedDependencies;
@@ -35,6 +41,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
   const logger = new PinoLogger({ level: config.logLevel });
   const deps: ISharedDependencies = {
     logger,
+    forecastProvider: new OpenMeteoForecastProvider(config.forecast.weatherBaseUrl, config.forecast.marineBaseUrl),
     accountMailer: config.mail.smtp
       ? new SmtpAccountMailer(config.mail.smtp, config.mail.from, config.mail.appBaseUrl)
       : new LogOnlyAccountMailer(logger),
@@ -49,10 +56,12 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       cookieSecure: config.auth.cookieSecure,
     },
     repositories: {
+      exports: new PgExportRepository(database.prisma),
+      surfSessions: new PgSurfSessionRepository(database.prisma),
+      spotForecasts: new PgSpotForecastRepository(database.prisma),
+      spotReads: new PgSpotReadRepository(database.prisma),
       users: new PgUserRepository(database.prisma),
       userReads: new PgUserReadRepository(database.prisma),
-      greetings: new PgGreetingRepository(database.prisma),
-      greetingReads: new PgGreetingReadRepository(database.prisma),
       emailTokens: new PgEmailTokenRepository(database.prisma),
       refreshTokens: new PgRefreshTokenRepository(database.prisma),
     },

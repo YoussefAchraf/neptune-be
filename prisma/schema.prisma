@@ -11,11 +11,11 @@
 // - Additive migrations first; destructive changes ship in two deploys.
 
 generator client {
-  provider      = "prisma-client"
-  output        = "../src/generated/prisma"
-  moduleFormat  = "cjs"                                   // project compiles to CommonJS (tsc + ts-jest)
-  importFileExtension = ""                                // extensionless imports: ts-node (dev, scripts) cannot map ./x.js to x.ts in CJS
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]  // Alpine runtime image
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs" // project compiles to CommonJS (tsc + ts-jest)
+  importFileExtension = "" // extensionless imports: ts-node (dev, scripts) cannot map ./x.js to x.ts in CJS
+  binaryTargets       = ["native", "linux-musl-openssl-3.0.x"] // Alpine runtime image
 }
 
 datasource db {
@@ -54,22 +54,25 @@ enum WaterSport {
 }
 
 model User {
-  id                   String        @id @db.Uuid
-  email                String        @unique @db.VarChar(254) // stored lowercase by the User entity
-  passwordHash         String        @map("password_hash")
-  displayName          String        @map("display_name") @db.VarChar(50)
-  platformRole         PlatformRole  @default(waterman) @map("platform_role")
-  status               UserStatus    @default(active)
-  emailVerifiedAt      DateTime?     @map("email_verified_at") @db.Timestamptz(3)
-  preferredSport       WaterSport?   @map("preferred_sport")
-  homeRegion           String?       @map("home_region") @db.VarChar(100)
-  healthConsentAt      DateTime?     @map("health_consent_at") @db.Timestamptz(3)
-  healthConsentVersion String?       @map("health_consent_version") @db.VarChar(20)
-  deletionRequestedAt  DateTime?     @map("deletion_requested_at") @db.Timestamptz(3)
-  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                   String         @id @db.Uuid
+  email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
+  passwordHash         String         @map("password_hash")
+  displayName          String         @map("display_name") @db.VarChar(50)
+  platformRole         PlatformRole   @default(waterman) @map("platform_role")
+  status               UserStatus     @default(active)
+  emailVerifiedAt      DateTime?      @map("email_verified_at") @db.Timestamptz(3)
+  preferredSport       WaterSport?    @map("preferred_sport")
+  homeRegion           String?        @map("home_region") @db.VarChar(100)
+  healthConsentAt      DateTime?      @map("health_consent_at") @db.Timestamptz(3)
+  healthConsentVersion String?        @map("health_consent_version") @db.VarChar(20)
+  deletionRequestedAt  DateTime?      @map("deletion_requested_at") @db.Timestamptz(3)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens        RefreshToken[]
   emailTokens          EmailToken[]
+
+  submittedSpots Spot[] @relation("SubmittedSpots")
+  verifiedSpots  Spot[] @relation("VerifiedSpots")
 
   @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
   @@map("users")
@@ -124,4 +127,58 @@ model Greeting {
 
   @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
   @@map("greetings")
+}
+
+enum SpotSeabed {
+  sand
+  rock
+  reef
+  mixed
+  unknown
+
+  @@map("spot_seabed")
+}
+
+enum SpotBreakType {
+  beach
+  reef
+  point
+  rivermouth
+  other
+
+  @@map("spot_break_type")
+}
+
+enum SpotStatus {
+  pending
+  verified
+  rejected
+
+  @@map("spot_status")
+}
+
+model Spot {
+  id            String        @id @db.Uuid
+  name          String        @db.VarChar(100)
+  city          String        @db.VarChar(100)
+  countryCode   String        @map("country_code") @db.Char(2)
+  adminAreaCode String        @map("admin_area_code") @db.VarChar(10)
+  lat           Float
+  lng           Float
+  timezone      String
+  seabed        SpotSeabed
+  breakType     SpotBreakType @map("break_type")
+  status        SpotStatus    @default(pending)
+  submittedBy   String?       @map("submitted_by") @db.Uuid
+  verifiedBy    String?       @map("verified_by") @db.Uuid
+  submitter     User?         @relation("SubmittedSpots", fields: [submittedBy], references: [id], onDelete: SetNull)
+  verifier      User?         @relation("VerifiedSpots", fields: [verifiedBy], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([countryCode, city, name])
+  @@index([status, lat, lng])
+  @@index([submittedBy])
+  @@index([verifiedBy])
+  @@map("spots")
 }

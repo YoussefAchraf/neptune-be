@@ -54,6 +54,7 @@ enum WaterSport {
 }
 
 model User {
+  exportAudits ExportAudit[]
   surfSessions SurfSession[]
   id                   String         @id @db.Uuid
   email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
@@ -247,4 +248,18 @@ model SurfSession {
   @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
   @@index([spotId, startedAt])
   @@map("surf_sessions")
+}
+
+model ExportAudit {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  actor          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  format         String
+  filters        Json
+  rowCount       Int      @map("row_count")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("export_audits")
 }

@@ -26,6 +26,7 @@
     "db:status": "prisma migrate status",
     "db:provision-roles": "ts-node scripts/provisionDbRoles.ts",
     "db:seed": "ts-node scripts/seedDemoUsers.ts",
+    "db:seed-spots": "ts-node scripts/seedSpots.ts",
     "db:seed-dev": "ts-node scripts/seedDevUsers.ts",
     "docs:export": "ts-node scripts/exportSwagger.ts",
     "docs:readme": "node scripts/docs-readme.mjs",

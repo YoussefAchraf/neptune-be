@@ -21,10 +21,13 @@ import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
 import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshTokenRepository';
 import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
+import type { ISpotReadRepository } from '../domain/interfaces/ISpotReadRepository';
 import type { IUserReadRepository } from '../domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
+
 export interface IRepositories {
+  spotReads: ISpotReadRepository;
   users: IUserRepository;
   userReads: IUserReadRepository;
   greetings: IGreetingRepository;

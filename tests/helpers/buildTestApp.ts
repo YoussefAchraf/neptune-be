@@ -47,7 +47,7 @@ export function buildTestApp(options: { demoRoutes?: boolean } = {}): ITestApp {
     secureTokens: new CryptoSecureTokenGenerator(),
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     accountMailer,
-    repositories: { users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens, emailTokens },
+    repositories: { spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, greetings, greetingReads: greetings, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {

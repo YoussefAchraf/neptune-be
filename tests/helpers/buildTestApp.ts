@@ -44,7 +44,8 @@ export function buildTestApp(): ITestApp {
     secureTokens: new CryptoSecureTokenGenerator(),
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     accountMailer,
-    repositories: { spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    forecastProvider: { fetch: async () => [] },
+    repositories: { spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {

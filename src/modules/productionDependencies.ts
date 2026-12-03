@@ -14,6 +14,7 @@ import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTo
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
+import { PgSurfSessionRepository } from '../infrastructure/repositories/PgSurfSessionRepository';
 import { PgUserReadRepository } from '../infrastructure/repositories/PgUserReadRepository';
 import { PgUserRepository } from '../infrastructure/repositories/PgUserRepository';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher';
@@ -25,6 +26,7 @@ import { OpenMeteoForecastProvider } from '../infrastructure/services/OpenMeteoF
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
 import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
 import { SystemClock } from '../infrastructure/services/SystemClock';
+
 
 
 export interface IProductionDependencies {
@@ -52,6 +54,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       cookieSecure: config.auth.cookieSecure,
     },
     repositories: {
+      surfSessions: new PgSurfSessionRepository(database.prisma),
       spotForecasts: new PgSpotForecastRepository(database.prisma),
       spotReads: new PgSpotReadRepository(database.prisma),
       users: new PgUserRepository(database.prisma),

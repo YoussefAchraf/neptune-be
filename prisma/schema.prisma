@@ -54,6 +54,7 @@ enum WaterSport {
 }
 
 model User {
+  surfSessions SurfSession[]
   id                   String         @id @db.Uuid
   email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
   passwordHash         String         @map("password_hash")
@@ -148,6 +149,7 @@ enum SpotStatus {
 }
 
 model Spot {
+  surfSessions SurfSession[]
   id            String        @id @db.Uuid
   name          String        @db.VarChar(100)
   city          String        @db.VarChar(100)
@@ -183,4 +185,66 @@ model SpotForecast {
   spot Spot @relation(fields: [spotId], references: [id], onDelete: Cascade)
 
   @@map("spot_forecasts")
+}
+
+enum SessionProduct {
+  sunscreen
+  perfume_deodorant
+  moisturizer
+  makeup
+  fuel
+  cigarettes
+  fertilizers_pesticides
+  paints
+  other
+}
+
+enum SessionPollutionLevel {
+  none
+  low
+  moderate
+  high
+}
+
+enum SessionPollutionType {
+  debris
+  chemical
+  bacteriological
+}
+
+enum SessionReviewStatus {
+  not_flagged
+  unreviewed
+  validated
+  rejected
+}
+
+model SurfSession {
+  id String @id @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  spotId String @map("spot_id") @db.Uuid
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  spot Spot @relation(fields: [spotId], references: [id], onDelete: Restrict)
+  startedAt DateTime @map("started_at") @db.Timestamptz(3)
+  endedAt DateTime @map("ended_at") @db.Timestamptz(3)
+  durationMinutes Int @map("duration_minutes")
+  swimmersCount Int? @map("swimmers_count")
+  watermenCount Int? @map("watermen_count")
+  fishingBoatsCount Int? @map("fishing_boats_count")
+  leisureBoatsCount Int? @map("leisure_boats_count")
+  sailingBoatsCount Int? @map("sailing_boats_count")
+  productsUsed SessionProduct[] @map("products_used")
+  productsOther String? @map("products_other") @db.VarChar(100)
+  pollutionLevel SessionPollutionLevel @map("pollution_level")
+  pollutionTypes SessionPollutionType[] @map("pollution_types")
+  notes String? @db.VarChar(500)
+  forecastAtSession Json? @map("forecast_at_session")
+  reviewStatus SessionReviewStatus @map("review_status")
+  healthReminderSentAt DateTime? @map("health_reminder_sent_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([spotId, startedAt])
+  @@map("surf_sessions")
 }

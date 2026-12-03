@@ -9,7 +9,7 @@
  * RULES    Single public method execute() (lint). No HTTP concepts (req/res/status codes) - throw AppError.
  *          Return ids or entities, never response JSON (that is the presenter's job).
  */
-import type { Role } from '../../../domain/constants/roles';
+import type { PlatformRole } from '../../../domain/constants/roles';
 import { User } from '../../../domain/entities/User';
 import { AppError } from '../../../domain/errors/AppError';
 import type { IClock } from '../../../domain/interfaces/IClock';
@@ -21,9 +21,10 @@ import type { IUserRepository } from '../../../domain/interfaces/IUserRepository
 export interface ICreateUserCommand {
   email: string;
   password: string;
-  firstname: string;
-  lastname: string;
-  roleName?: Role;
+  displayName: string;
+  platformRole?: PlatformRole;
+  /** Trusted callers only (dev seed, super-admin tools): create the account with its email already verified. */
+  emailVerified?: boolean;
 }
 
 export interface ICreateUserResult {
@@ -47,14 +48,14 @@ export class CreateUserUseCase {
       id: this.ids.next(),
       email: command.email,
       passwordHash: await this.hasher.hash(command.password),
-      firstname: command.firstname,
-      lastname: command.lastname,
-      roleName: command.roleName,
+      displayName: command.displayName,
+      platformRole: command.platformRole,
       now: this.clock.now(),
     });
+    if (command.emailVerified) user.markEmailVerified(this.clock.now());
 
     await this.users.save(user);
-    this.logger.info('user.created', { userId: user.id, roleName: user.roleName });
+    this.logger.info('user.created', { userId: user.id, platformRole: user.platformRole });
     return { id: user.id };
   }
 }

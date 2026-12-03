@@ -6,7 +6,7 @@ describe('GET /v1/hello (through the real app, in-memory adapters)', () => {
   it('returns hello and the seeded users in the contract shape', async () => {
     const { app, deps } = buildTestApp();
     const createUser = new CreateUserUseCase(deps.repositories.users, deps.hasher, deps.clock, deps.ids, deps.logger);
-    await createUser.execute({ email: 'ada@example.com', password: 'x', firstname: 'Ada', lastname: 'Lovelace', roleName: 'admin' });
+    await createUser.execute({ email: 'ada@example.com', password: 'x', displayName: 'Ada Lovelace', platformRole: 'super_admin' });
 
     const res = await request(app).get('/v1/hello');
 
@@ -17,9 +17,8 @@ describe('GET /v1/hello (through the real app, in-memory adapters)', () => {
         {
           id: '00000000-0000-4000-8000-000000000001',
           email: 'ada@example.com',
-          firstname: 'Ada',
-          lastname: 'Lovelace',
-          roleName: 'admin',
+          displayName: 'Ada Lovelace',
+          platformRole: 'super_admin',
           status: 'active',
           createdAt: '2026-01-01T00:00:00.000Z',
         },

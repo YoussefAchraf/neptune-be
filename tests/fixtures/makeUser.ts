@@ -12,8 +12,7 @@ export function makeUser(overrides: Partial<ICreateUserInput> = {}): User {
     id: `00000000-0000-4000-9000-${String(counter).padStart(12, '0')}`,
     email: `user${counter}@example.com`,
     passwordHash: 'hashed:secret',
-    firstname: 'Test',
-    lastname: `User${counter}`,
+    displayName: `Test User ${counter}`,
     now: new Date('2026-01-01T00:00:00.000Z'),
     ...overrides,
   });

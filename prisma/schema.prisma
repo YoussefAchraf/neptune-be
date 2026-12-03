@@ -21,15 +21,16 @@ datasource db {
   provider = "postgresql"
 }
 
-// User - baseline table (contracts/domain-model.md "User"). The boilerplate seeds demo rows
-// (npm run db:seed) and GET /v1/hello reads them back.
-// Enums are Postgres enums: the database enforces the same closed sets as src/domain/constants/roles.ts.
+// User - contracts/domain-model.md "User", ADR 0007 (displayName + platformRole; the org role lives on the
+// membership, task 010). Enums are Postgres enums: the database enforces the same closed sets as
+// src/domain/constants/roles.ts and waterSports.ts.
 
-enum UserRole {
-  admin
-  member
+enum PlatformRole {
+  waterman
+  moderator
+  super_admin
 
-  @@map("user_role")
+  @@map("platform_role")
 }
 
 enum UserStatus {
@@ -39,19 +40,55 @@ enum UserStatus {
   @@map("user_status")
 }
 
+enum WaterSport {
+  surf
+  bodyboard
+  kitesurf
+  windsurf
+  sup
+  swim
+  other
+
+  @@map("water_sport")
+}
+
 model User {
-  id           String     @id @db.Uuid
-  email        String     @unique @db.VarChar(254) // stored lowercase by the User entity
-  passwordHash String     @map("password_hash")
-  firstname    String     @db.VarChar(100)
-  lastname     String     @db.VarChar(100)
-  roleName     UserRole   @default(member) @map("role_name")
-  status       UserStatus @default(active)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                   String        @id @db.Uuid
+  email                String        @unique @db.VarChar(254) // stored lowercase by the User entity
+  passwordHash         String        @map("password_hash")
+  displayName          String        @map("display_name") @db.VarChar(50)
+  platformRole         PlatformRole  @default(waterman) @map("platform_role")
+  status               UserStatus    @default(active)
+  emailVerifiedAt      DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  preferredSport       WaterSport?   @map("preferred_sport")
+  homeRegion           String?       @map("home_region") @db.VarChar(100)
+  healthConsentAt      DateTime?     @map("health_consent_at") @db.Timestamptz(3)
+  healthConsentVersion String?       @map("health_consent_version") @db.VarChar(20)
+  deletionRequestedAt  DateTime?     @map("deletion_requested_at") @db.Timestamptz(3)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens        RefreshToken[]
 
   @@index([createdAt(sort: Desc)]) // listRecent() reads newest first
   @@map("users")
+}
+
+// RefreshToken - ADR 0002 rotation + reuse detection, stored in Postgres (ADR 0008, no Redis). Only the
+// SHA-256 hash of the token is stored. Expired rows are deleted by the daily jobs endpoint (task 009).
+model RefreshToken {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId]) // FK index; account purge cascades
+  @@index([familyId]) // revokeFamily()
+  @@map("refresh_tokens")
 }
 
 // Greeting - what the hello page stores: POST /v1/hello { name } inserts a row, GET /v1/hello lists them.

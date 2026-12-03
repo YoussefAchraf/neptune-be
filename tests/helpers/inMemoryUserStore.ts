@@ -5,7 +5,7 @@
  */
 import type { User } from '../../src/domain/entities/User';
 import { AppError } from '../../src/domain/errors/AppError';
-import type { IUserListItem, IUserReadRepository } from '../../src/domain/interfaces/IUserReadRepository';
+import type { ICurrentUserDetails, IUserListItem, IUserReadRepository } from '../../src/domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../../src/domain/interfaces/IUserRepository';
 
 export class InMemoryUserStore implements IUserRepository, IUserReadRepository {
@@ -32,11 +32,28 @@ export class InMemoryUserStore implements IUserRepository, IUserReadRepository {
       .map((user) => ({
         id: user.id,
         email: user.email,
-        firstname: user.firstname,
-        lastname: user.lastname,
-        roleName: user.roleName,
+        displayName: user.displayName,
+        platformRole: user.platformRole,
         status: user.status,
         createdAt: user.createdAt,
       }));
+  }
+
+  async findCurrentUser(id: string): Promise<ICurrentUserDetails | null> {
+    const user = this.rows.get(id);
+    if (!user) return null;
+    const props = user.toProps();
+    return {
+      id: props.id,
+      email: props.email,
+      displayName: props.displayName,
+      platformRole: props.platformRole,
+      status: props.status,
+      emailVerifiedAt: props.emailVerifiedAt,
+      healthConsentAt: props.healthConsentAt,
+      preferredSport: props.preferredSport,
+      homeRegion: props.homeRegion,
+      createdAt: props.createdAt,
+    };
   }
 }

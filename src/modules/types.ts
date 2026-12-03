@@ -13,22 +13,21 @@ import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenServi
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
-import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
-import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
 import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshTokenRepository';
 import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
+import type { ISpotReadRepository } from '../domain/interfaces/ISpotReadRepository';
 import type { IUserReadRepository } from '../domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
+
 export interface IRepositories {
+  spotReads: ISpotReadRepository;
   users: IUserRepository;
   userReads: IUserReadRepository;
-  greetings: IGreetingRepository;
-  greetingReads: IGreetingReadRepository;
   refreshTokens: IRefreshTokenRepository;
   emailTokens: IEmailTokenRepository;
 }

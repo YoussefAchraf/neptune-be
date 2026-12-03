@@ -1,8 +1,8 @@
 ---
 feature: auth
 title: Authentication
-status: in-progress
-since: -
+status: released
+since: 0.1.0
 task: 002
 summary: Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF.
 endpoints: POST /v1/auth/login, POST /v1/auth/refresh, POST /v1/auth/logout, GET /v1/auth/whoami

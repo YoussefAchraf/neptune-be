@@ -6,6 +6,7 @@
 import { createAccountModule } from './accountModule';
 import { createAuthModule } from './authModule';
 import { createSpotModule } from './spotModule';
+import { createSurfSessionModule } from './surfSessionModule';
 import type { FeatureModuleFactory } from './types';
 
 export function featureModules(): FeatureModuleFactory[] {
@@ -13,6 +14,7 @@ export function featureModules(): FeatureModuleFactory[] {
     createAuthModule,
     createAccountModule,
     createSpotModule,
+    createSurfSessionModule,
     // createProjectsModule,   <- one line per real feature
   ];
 }

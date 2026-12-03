@@ -8,6 +8,8 @@
  * RULES    Add a repository here when a feature needs one (both its write and read port). Never put
  *          request-scoped state here.
  */
+import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
+import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
 import type { IClock } from '../domain/interfaces/IClock';
@@ -28,6 +30,7 @@ export interface IRepositories {
   greetings: IGreetingRepository;
   greetingReads: IGreetingReadRepository;
   refreshTokens: IRefreshTokenRepository;
+  emailTokens: IEmailTokenRepository;
 }
 
 /** Auth settings from config (plain values, no I/O): session lifetime and cookie scope. */
@@ -45,6 +48,7 @@ export interface ISharedDependencies {
   accessTokens: IAccessTokenService;
   secureTokens: ISecureTokenGenerator;
   authSettings: IAuthSettings;
+  accountMailer: IAccountMailer;
   repositories: IRepositories;
   probes: IReadinessProbe[];
 }

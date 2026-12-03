@@ -2,8 +2,9 @@
  * LAYER    interface/middlewares
  * ROLE     Request rate limits per client IP (express-rate-limit, in-memory store). Over the limit =
  *          429 RATE_LIMITED with a Retry-After header, through the global error handler.
- * PATTERN  Middleware factories. globalRateLimit() is mounted once in app.ts before /v1; loginRateLimit()
- *          guards POST /v1/auth/login in authRoutes.ts. Each call builds its own store (tests stay isolated).
+ * PATTERN  Middleware factories. globalRateLimit() is mounted once in app.ts before /v1; authRoutes.ts applies
+ *          authRateLimit() to the whole /v1/auth router and loginRateLimit() to POST /login. Each call builds its
+ *          own store (tests stay isolated).
  * RULES    In-memory on purpose: one free Render instance, no Redis (ADR 0008). Counters reset on restart
  *          or sleep, which is acceptable at tier S. The client IP comes from req.ip, so TRUST_PROXY must
  *          match the real proxy hops (config/env.ts). Login counts FAILED attempts only, so a user who
@@ -22,6 +23,8 @@ export interface IRateLimitSettings {
 
 export const GLOBAL_RATE_LIMIT: IRateLimitSettings = { windowMs: FIFTEEN_MINUTES_MS, limit: 300 };
 export const LOGIN_RATE_LIMIT: IRateLimitSettings = { windowMs: FIFTEEN_MINUTES_MS, limit: 10 };
+/** Session endpoints (whoami, refresh, logout): far above one user's needs, low enough to stop token probing. */
+export const AUTH_RATE_LIMIT: IRateLimitSettings = { windowMs: FIFTEEN_MINUTES_MS, limit: 100 };
 
 function limiter(settings: IRateLimitSettings, skipSuccessfulRequests: boolean): RequestHandler {
   return rateLimit({
@@ -35,6 +38,10 @@ function limiter(settings: IRateLimitSettings, skipSuccessfulRequests: boolean):
 }
 
 export function globalRateLimit(settings: IRateLimitSettings = GLOBAL_RATE_LIMIT): RequestHandler {
+  return limiter(settings, false);
+}
+
+export function authRateLimit(settings: IRateLimitSettings = AUTH_RATE_LIMIT): RequestHandler {
   return limiter(settings, false);
 }
 

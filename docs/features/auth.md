@@ -51,8 +51,9 @@ sequenceDiagram
 - CSRF: double submit, enforced globally (app.ts) on POST/PUT/PATCH/DELETE; exempt list in
   `csrfMiddleware.ts` (login and the account routes that run before a session exists).
 - Rate limits, in memory per client IP (one free instance, counters reset on restart): global 300 requests /
-  15 min on everything after `/health` + `/ready`; login 10 FAILED attempts / 15 min (successful sign-ins do
-  not count). `req.ip` depends on `TRUST_PROXY`.
+  15 min on everything after `/health` + `/ready` (app.ts); 100 / 15 min on every `/v1/auth` route and 10 FAILED
+  login attempts / 15 min (successful sign-ins do not count), both declared in `authRoutes.ts`. `req.ip`
+  depends on `TRUST_PROXY`.
 - `authenticate()` verifies the JWT only (no database read); `GET /whoami` does one indexed read and answers
   401 if the user was deleted or disabled since.
 - `organization` is `null` until task 010 adds memberships.

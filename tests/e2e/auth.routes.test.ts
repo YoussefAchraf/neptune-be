@@ -116,6 +116,15 @@ describe('POST /v1/auth/login', () => {
 });
 
 describe('GET /v1/auth/whoami', () => {
+  it('is rate limited with the other session endpoints: the 101st auth request within 15 minutes is 429', async () => {
+    const t = buildTestApp();
+    for (let i = 0; i < 100; i += 1) {
+      expect((await request(t.app).get('/v1/auth/whoami')).status).toBe(401);
+    }
+    const limited = await request(t.app).get('/v1/auth/whoami');
+    expect([limited.status, limited.body.code]).toEqual([429, 'RATE_LIMITED']);
+  });
+
   it('returns the signed-in user from the access cookie', async () => {
     const t = buildTestApp();
     await addUser(t, 'ada@example.com');

@@ -7,7 +7,6 @@
 import type { FeatureModuleFactory } from './types';
 import { AuthController } from '../interface/controllers/AuthController';
 import { authenticate } from '../interface/middlewares/authenticateMiddleware';
-import { loginRateLimit } from '../interface/middlewares/rateLimitMiddleware';
 import { authRoutes } from '../interface/routes/authRoutes';
 import { IssueSessionUseCase } from '../use-cases/auth/commands/IssueSessionUseCase';
 import { LoginUseCase } from '../use-cases/auth/commands/LoginUseCase';
@@ -39,10 +38,6 @@ export const createAuthModule: FeatureModuleFactory = (deps) => {
   return {
     name: 'auth',
     basePath: '/auth',
-    router: authRoutes({
-      controller,
-      authenticate: authenticate({ accessTokens: deps.accessTokens }),
-      loginRateLimit: loginRateLimit(),
-    }),
+    router: authRoutes({ controller, authenticate: authenticate({ accessTokens: deps.accessTokens }) }),
   };
 };

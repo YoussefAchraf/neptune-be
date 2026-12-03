@@ -8,11 +8,11 @@
  * RULES    Add a repository here when a feature needs one (both its write and read port). Never put
  *          request-scoped state here.
  */
-import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
-import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
+import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IClock } from '../domain/interfaces/IClock';
+import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { IGreetingReadRepository } from '../domain/interfaces/IGreetingReadRepository';
 import type { IGreetingRepository } from '../domain/interfaces/IGreetingRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';

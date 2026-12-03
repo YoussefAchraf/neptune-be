@@ -11,8 +11,6 @@ import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
-import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
-import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
 import { PgGreetingReadRepository } from '../infrastructure/repositories/PgGreetingReadRepository';
 import { PgGreetingRepository } from '../infrastructure/repositories/PgGreetingRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
@@ -22,7 +20,9 @@ import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordH
 import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
+import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
+import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
 import { SystemClock } from '../infrastructure/services/SystemClock';
 
 export interface IProductionDependencies {

@@ -3,7 +3,7 @@
  * ROLE     Implements IRefreshTokenRepository with Prisma/Postgres (ADR 0008: refresh tokens live in Postgres,
  *          not Redis). Maps rows <-> RefreshToken entities.
  * RULES    Class name Pg<Thing>Repository (lint). Look-ups by token_hash (unique index); revokeFamily is one
- *          bounded UPDATE on the family_id index. Raw tokens never reach this class.
+ *          bounded UPDATE on the family_id index (revokeAllForUser: on the user_id index). Raw tokens never reach this class.
  */
 import { RefreshToken } from '../../domain/entities/RefreshToken';
 import type { IRefreshTokenRepository } from '../../domain/interfaces/IRefreshTokenRepository';
@@ -37,5 +37,9 @@ export class PgRefreshTokenRepository implements IRefreshTokenRepository {
 
   async revokeFamily(familyId: string, now: Date): Promise<void> {
     await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  async revokeAllForUser(userId: string, now: Date): Promise<void> {
+    await this.prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
   }
 }

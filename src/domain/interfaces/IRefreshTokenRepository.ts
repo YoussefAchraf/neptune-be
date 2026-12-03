@@ -12,4 +12,6 @@ export interface IRefreshTokenRepository {
   save(token: RefreshToken): Promise<void>;
   /** Revoke every still-active token of a family (reuse detection, logout). */
   revokeFamily(familyId: string, now: Date): Promise<void>;
+  /** Revoke every still-active token of a user (password reset or change: sign out everywhere). */
+  revokeAllForUser(userId: string, now: Date): Promise<void>;
 }

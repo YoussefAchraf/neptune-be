@@ -4,16 +4,20 @@
  *          order, /health + /ready, every feature module under /v1, then 404 and the error handler.
  *          No process concerns (no env, no listen, no DB connect) - that is server.ts - so tests can
  *          build the same app with in-memory dependencies (tests/helpers/buildTestApp.ts).
- * ORDER    requestLogger -> health -> helmet -> cors -> json(limit) -> /v1/<feature> -> notFound -> errorHandler
- *          Future global pieces (cookies, rate limiting, CSRF, auth) slot in before the /v1 mounts.
+ * ORDER    [trust proxy] requestLogger -> health -> helmet -> cors -> json(limit) -> cookies -> rate limit (global)
+ *          -> CSRF (double submit) -> /v1/<feature> -> notFound -> errorHandler
+ *          Authentication is per route (interface/middlewares/authenticateMiddleware.ts), not global.
  * RULES    app.ts does not change when a feature is added (modules/index.ts does).
  */
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import type { Express } from 'express';
 import helmet from 'helmet';
+import { csrfMiddleware } from './interface/middlewares/csrfMiddleware';
 import { errorHandlerMiddleware } from './interface/middlewares/errorHandlerMiddleware';
 import { notFoundMiddleware } from './interface/middlewares/notFoundMiddleware';
+import { globalRateLimit } from './interface/middlewares/rateLimitMiddleware';
 import { requestLoggerMiddleware } from './interface/middlewares/requestLoggerMiddleware';
 import { createHealthRouter } from './modules/healthModule';
 import { featureModules } from './modules/index';
@@ -23,10 +27,13 @@ export interface IAppOptions {
   corsOrigins: string[];
   requestBodyLimit: string;
   demoRoutes: boolean;
+  /** Express "trust proxy": false, true, or the number of proxy hops in front of the app (req.ip for rate limits). */
+  trustProxy: boolean | number;
 }
 
 export function buildApp(deps: ISharedDependencies, options: IAppOptions): Express {
   const app = express();
+  app.set('trust proxy', options.trustProxy);
 
   app.use(requestLoggerMiddleware({ logger: deps.logger }));
   app.use(createHealthRouter(deps));
@@ -34,6 +41,9 @@ export function buildApp(deps: ISharedDependencies, options: IAppOptions): Expre
   app.use(helmet());
   app.use(cors({ origin: options.corsOrigins, credentials: true }));
   app.use(express.json({ limit: options.requestBodyLimit }));
+  app.use(cookieParser());
+  app.use(globalRateLimit());
+  app.use(csrfMiddleware());
 
   for (const createModule of featureModules({ demoRoutes: options.demoRoutes })) {
     const feature = createModule(deps);

@@ -1,27 +1,35 @@
 /**
  * LAYER    domain/entities
  * ROLE     The User aggregate: its data AND its rules (invariants). The write side of CQRS goes
- *          through entities; nothing else may create an invalid User.
+ *          through entities; nothing else may create an invalid User. Shape: contracts/domain-model.md
+ *          "User" and ADR 0007 (displayName + platformRole; the org role lives on the membership).
  * PATTERN  Rich entity with a private constructor and two factories:
  *            User.create(...)          -> NEW user: validates + normalizes input (command side)
  *            User.fromPersistence(...) -> rebuild from a trusted DB row (repositories only)
  * USED BY  use-cases (commands), infrastructure/repositories (mapping), tests.
  * RULES    No framework imports, no I/O, no clock/random: id and time are passed in (deterministic
  *          tests). Expose read-only getters; change state only through intention-revealing methods
- *          (e.g. disable()), never by setting fields from outside.
+ *          (disable(), markEmailVerified()), never by setting fields from outside.
  */
-import type { Role, UserStatus } from '../constants/roles';
-import { ROLES } from '../constants/roles';
+import type { PlatformRole, UserStatus } from '../constants/roles';
+import { PLATFORM_ROLES } from '../constants/roles';
+import type { WaterSport } from '../constants/waterSports';
+import { WATER_SPORTS } from '../constants/waterSports';
 import { AppError } from '../errors/AppError';
 
 export interface IUserProps {
   id: string;
   email: string;
   passwordHash: string;
-  firstname: string;
-  lastname: string;
-  roleName: Role;
+  displayName: string;
+  platformRole: PlatformRole;
   status: UserStatus;
+  emailVerifiedAt: Date | null;
+  preferredSport: WaterSport | null;
+  homeRegion: string | null;
+  healthConsentAt: Date | null;
+  healthConsentVersion: string | null;
+  deletionRequestedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,38 +38,48 @@ export interface ICreateUserInput {
   id: string;
   email: string;
   passwordHash: string;
-  firstname: string;
-  lastname: string;
-  roleName?: Role;
+  displayName: string;
+  platformRole?: PlatformRole;
+  preferredSport?: WaterSport | null;
+  homeRegion?: string | null;
   now: Date;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DISPLAY_NAME_MAX = 50;
+const HOME_REGION_MAX = 100;
 
 export class User {
   private constructor(private props: IUserProps) {}
 
   static create(input: ICreateUserInput): User {
     const email = input.email.trim().toLowerCase();
-    const firstname = input.firstname.trim();
-    const lastname = input.lastname.trim();
-    const roleName = input.roleName ?? 'member';
+    const displayName = input.displayName.trim();
+    const platformRole = input.platformRole ?? 'waterman';
+    const preferredSport = input.preferredSport ?? null;
+    const homeRegion = input.homeRegion?.trim() || null;
 
     const fields: Record<string, string> = {};
     if (email.length > 254 || !EMAIL_RE.test(email)) fields['email'] = 'validation.email';
-    if (firstname.length < 1 || firstname.length > 100) fields['firstname'] = 'validation.length';
-    if (lastname.length < 1 || lastname.length > 100) fields['lastname'] = 'validation.length';
-    if (!ROLES.includes(roleName)) fields['roleName'] = 'validation.enum';
+    if (displayName.length < 1 || displayName.length > DISPLAY_NAME_MAX) fields['displayName'] = 'validation.length';
+    if (!PLATFORM_ROLES.includes(platformRole)) fields['platformRole'] = 'validation.enum';
+    if (preferredSport !== null && !WATER_SPORTS.includes(preferredSport)) fields['preferredSport'] = 'validation.enum';
+    if (homeRegion !== null && homeRegion.length > HOME_REGION_MAX) fields['homeRegion'] = 'validation.length';
     if (Object.keys(fields).length > 0) throw AppError.validation(fields);
 
     return new User({
       id: input.id,
       email,
       passwordHash: input.passwordHash,
-      firstname,
-      lastname,
-      roleName,
+      displayName,
+      platformRole,
       status: 'active',
+      emailVerifiedAt: null,
+      preferredSport,
+      homeRegion,
+      healthConsentAt: null,
+      healthConsentVersion: null,
+      deletionRequestedAt: null,
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -75,6 +93,12 @@ export class User {
     this.props = { ...this.props, status: 'disabled', updatedAt: now };
   }
 
+  /** Idempotent: the first verification time is kept. */
+  markEmailVerified(now: Date): void {
+    if (this.props.emailVerifiedAt) return;
+    this.props = { ...this.props, emailVerifiedAt: now, updatedAt: now };
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -84,17 +108,29 @@ export class User {
   get passwordHash(): string {
     return this.props.passwordHash;
   }
-  get firstname(): string {
-    return this.props.firstname;
+  get displayName(): string {
+    return this.props.displayName;
   }
-  get lastname(): string {
-    return this.props.lastname;
-  }
-  get roleName(): Role {
-    return this.props.roleName;
+  get platformRole(): PlatformRole {
+    return this.props.platformRole;
   }
   get status(): UserStatus {
     return this.props.status;
+  }
+  get isEmailVerified(): boolean {
+    return this.props.emailVerifiedAt !== null;
+  }
+  get emailVerifiedAt(): Date | null {
+    return this.props.emailVerifiedAt;
+  }
+  get preferredSport(): WaterSport | null {
+    return this.props.preferredSport;
+  }
+  get homeRegion(): string | null {
+    return this.props.homeRegion;
+  }
+  get healthConsentAt(): Date | null {
+    return this.props.healthConsentAt;
   }
   get createdAt(): Date {
     return this.props.createdAt;

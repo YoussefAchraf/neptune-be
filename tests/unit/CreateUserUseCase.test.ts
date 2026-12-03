@@ -8,7 +8,7 @@ function setup(): { useCase: CreateUserUseCase; store: InMemoryUserStore } {
   return { useCase, store };
 }
 
-const command = { email: 'Grace@Example.com', password: 'secret', firstname: 'Grace', lastname: 'Hopper' };
+const command = { email: 'Grace@Example.com', password: 'secret', displayName: 'Grace Hopper' };
 
 describe('CreateUserUseCase (command)', () => {
   it('creates the user through the entity and persists it with a hashed password', async () => {
@@ -24,6 +24,15 @@ describe('CreateUserUseCase (command)', () => {
     const { useCase } = setup();
     await useCase.execute(command);
     await expect(useCase.execute({ ...command, email: 'GRACE@example.com' })).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
+  });
+
+  it('creates an unverified waterman by default, verified only when a trusted caller asks', async () => {
+    const { useCase, store } = setup();
+    const plain = await store.findById((await useCase.execute(command)).id);
+    expect(plain?.platformRole).toBe('waterman');
+    expect(plain?.isEmailVerified).toBe(false);
+    const seeded = await store.findById((await useCase.execute({ ...command, email: 'seed@example.com', emailVerified: true })).id);
+    expect(seeded?.emailVerifiedAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
   });
 
   it('lets entity invariants reject invalid input', async () => {

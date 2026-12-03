@@ -22,7 +22,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  await database.prisma.$executeRaw`TRUNCATE TABLE users, greetings`;
+  await database.prisma.$executeRaw`TRUNCATE TABLE refresh_tokens, users, greetings`;
 });
 
 afterAll(async () => {
@@ -59,9 +59,22 @@ describe('PgUserReadRepository (read side)', () => {
 
   it('the database enforces the role enum', async () => {
     await expect(
-      database.prisma.$executeRaw`INSERT INTO users (id, email, password_hash, firstname, lastname, role_name, updated_at)
-        VALUES (gen_random_uuid(), 'x@example.com', 'h', 'a', 'b', 'superuser', now())`,
+      database.prisma.$executeRaw`INSERT INTO users (id, email, password_hash, display_name, platform_role, updated_at)
+        VALUES (gen_random_uuid(), 'x@example.com', 'h', 'a', 'superuser', now())`,
     ).rejects.toThrow();
+  });
+
+  it('reads the current user (whoami) without the password hash, and round-trips verification', async () => {
+    const user = makeUser({ email: 'me@example.com', displayName: 'Me', preferredSport: 'surf' });
+    user.markEmailVerified(new Date('2026-01-02T00:00:00Z'));
+    await new PgUserRepository(database.prisma).save(user);
+    const me = await new PgUserReadRepository(database.prisma).findCurrentUser(user.id);
+    expect(me).toMatchObject({ email: 'me@example.com', displayName: 'Me', platformRole: 'waterman', preferredSport: 'surf' });
+    expect(me?.emailVerifiedAt).toEqual(new Date('2026-01-02T00:00:00Z'));
+    expect(me).not.toHaveProperty('passwordHash');
+    const reloaded = await new PgUserRepository(database.prisma).findById(user.id);
+    expect(reloaded?.isEmailVerified).toBe(true);
+    expect(await new PgUserReadRepository(database.prisma).findCurrentUser('00000000-0000-4000-8000-0000000000ff')).toBeNull();
   });
 });
 

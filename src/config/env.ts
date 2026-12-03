@@ -25,7 +25,20 @@ const envSchema = z.object({
   DEMO_ROUTES: booleanString.optional(),
   // Insert the demo users at boot (idempotent). Off unless explicitly true, in every environment.
   SEED_DEMO_DATA: booleanString.default(false),
+  // Auth (task 002, ADR 0002 + 0008). The access-token secret signs JWTs; refresh tokens are opaque (no secret).
+  JWT_ACCESS_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  // The path the BROWSER uses for /auth (the proxy strips /api server-side) - conventions.md section 5.
+  REFRESH_COOKIE_PATH: z.string().startsWith('/').default('/api/v1/auth'),
+  // Secure cookies (HTTPS only). Defaults to true in production.
+  COOKIE_SECURE: booleanString.optional(),
+  // Express 'trust proxy': false, true, or a hop count. Needed for the client IP behind Render (rate limits).
+  TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
+
+/** Placeholder secrets shipped in .env.example: refused in production (tf-render copies the .env file). */
+const PLACEHOLDER_SECRET = /change-?me/i;
 
 export interface IAppConfig {
   readonly nodeEnv: 'development' | 'test' | 'production';
@@ -36,6 +49,14 @@ export interface IAppConfig {
   readonly databaseUrl: string;
   readonly demoRoutes: boolean;
   readonly seedDemoData: boolean;
+  readonly auth: {
+    readonly accessTokenSecret: string;
+    readonly accessTokenTtlSeconds: number;
+    readonly refreshTokenTtlDays: number;
+    readonly refreshCookiePath: string;
+    readonly cookieSecure: boolean;
+  };
+  readonly trustProxy: boolean | number;
 }
 
 export function loadConfig(source: Record<string, string | undefined> = process.env): IAppConfig {
@@ -45,6 +66,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     throw new Error(`Invalid environment configuration:\n- ${keys.join('\n- ')}`);
   }
   const env = parsed.data;
+  if (env.NODE_ENV === 'production' && PLACEHOLDER_SECRET.test(env.JWT_ACCESS_SECRET)) {
+    throw new Error('Invalid environment configuration:\n- JWT_ACCESS_SECRET: placeholder value refused in production');
+  }
   return Object.freeze({
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
@@ -54,5 +78,13 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     databaseUrl: env.DATABASE_URL,
     demoRoutes: env.DEMO_ROUTES ?? env.NODE_ENV !== 'production',
     seedDemoData: env.SEED_DEMO_DATA,
+    auth: Object.freeze({
+      accessTokenSecret: env.JWT_ACCESS_SECRET,
+      accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+      refreshCookiePath: env.REFRESH_COOKIE_PATH,
+      cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
+    }),
+    trustProxy: env.TRUST_PROXY,
   });
 }

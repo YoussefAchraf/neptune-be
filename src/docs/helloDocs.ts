@@ -44,15 +44,14 @@ export const helloPaths = {
 } as const;
 
 export const helloSchemas = {
-  User: {
+  UserSummary: {
     type: 'object',
-    required: ['id', 'email', 'firstname', 'lastname', 'roleName', 'status', 'createdAt'],
+    required: ['id', 'email', 'displayName', 'platformRole', 'status', 'createdAt'],
     properties: {
       id: { type: 'string', format: 'uuid' },
       email: { type: 'string', format: 'email' },
-      firstname: { type: 'string' },
-      lastname: { type: 'string' },
-      roleName: { type: 'string', enum: ['admin', 'member'] },
+      displayName: { type: 'string' },
+      platformRole: { type: 'string', enum: ['waterman', 'moderator', 'super_admin'] },
       status: { type: 'string', enum: ['active', 'disabled'] },
       createdAt: { type: 'string', format: 'date-time' },
     },
@@ -71,7 +70,7 @@ export const helloSchemas = {
     required: ['message', 'users', 'greetings'],
     properties: {
       message: { type: 'string', example: 'hello' },
-      users: { type: 'array', items: { $ref: '#/components/schemas/User' } },
+      users: { type: 'array', items: { $ref: '#/components/schemas/UserSummary' } },
       greetings: { type: 'array', items: { $ref: '#/components/schemas/Greeting' } },
     },
   },

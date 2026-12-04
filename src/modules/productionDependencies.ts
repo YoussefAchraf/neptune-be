@@ -19,6 +19,7 @@ import { PgExportRepository } from '../infrastructure/repositories/PgExportRepos
 import { PgHealthFollowUpRepository } from '../infrastructure/repositories/PgHealthFollowUpRepository';
 import { PgModerationRepository } from '../infrastructure/repositories/PgModerationRepository';
 import { PgOrganizationRepository } from '../infrastructure/repositories/PgOrganizationRepository';
+import { PgPhotoRepository } from '../infrastructure/repositories/PgPhotoRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
@@ -60,6 +61,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       : new LogOnlyAccountMailer(logger),
     features: { health: config.features.health },
     jobsToken: config.jobsToken,
+    photoBudgetBytes: config.photoBudgetBytes,
     billingGateway: config.stripe ? new StripeBillingGateway(config.stripe) : new FakeBillingGateway(),
     appBaseUrl: config.mail.appBaseUrl,
     clock: new SystemClock(),
@@ -77,6 +79,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       analytics: new PgAnalyticsRepository(database.prisma),
       billing: new PgBillingRepository(database.prisma),
       moderation: new PgModerationRepository(database.prisma),
+      photos: new PgPhotoRepository(database.prisma),
       organizations: new PgOrganizationRepository(database.prisma),
       healthFollowUps: new PgHealthFollowUpRepository(database.prisma),
       dailyJobs: new PgDailyJobsRepository(database.prisma),

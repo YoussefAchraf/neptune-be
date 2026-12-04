@@ -19,6 +19,8 @@ export interface IExportedSession {
   notes: string | null;
   forecastAtSession: unknown;
   reviewStatus: string;
+  /** Photo metadata (task 015); the bytes are downloadable from GET /v1/photos/{id}. */
+  photos: { id: string; mimeType: string; width: number; height: number; bytes: number; createdAt: Date }[];
   createdAt: Date;
   updatedAt: Date;
 }

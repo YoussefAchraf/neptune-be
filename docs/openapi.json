@@ -3726,6 +3726,295 @@
           }
         }
       }
+    },
+    "/surf-sessions/{id}/photos": {
+      "post": {
+        "operationId": "uploadSessionPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Add a pollution photo to my surf session (raw image body)",
+        "description": "Owner only. The browser sends a compressed image (WebP or JPEG, at most 300 kB, at most 2000 px a side). Magic bytes must match Content-Type; Exif / XMP / IPTC metadata is stripped before storage. At most 3 photos per session; the session enters the moderation queue.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not my surf session (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "3 photos already (CONFLICT), or the storage budget is reached (PHOTO_STORAGE_FULL)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body above 300 kB (PAYLOAD_TOO_LARGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a WebP / JPEG of the declared type, or above 2000 px (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listSessionPhotos",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Photo metadata of a surf session",
+        "description": "The owner, super admins and moderators of the spot region; 404 for everybody else. Never the bytes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photos, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not allowed (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/photos/{photoId}": {
+      "get": {
+        "operationId": "getPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "The image bytes",
+        "description": "Cache-Control private, max-age=86400, immutable; ETag = sha256 (304 on If-None-Match); X-Content-Type-Options nosniff; Content-Disposition inline. Same 404 for missing and not allowed.",
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (If-None-Match matched)"
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not allowed (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Remove a photo of my surf session",
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not mine (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3757,6 +4046,8 @@
               "SEAT_LIMIT_REACHED",
               "SUBSCRIPTION_INACTIVE",
               "ACCOUNT_DELETED",
+              "PAYLOAD_TOO_LARGE",
+              "PHOTO_STORAGE_FULL",
               "FORECAST_UNAVAILABLE",
               "ASSISTANT_UNAVAILABLE",
               "INTERNAL_ERROR"
@@ -3933,7 +4224,7 @@
           "organizationMembership",
           "spotSubmissions"
         ],
-        "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus. Typed loosely here.\n",
+        "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus, photos (metadata, task 015). Typed loosely here.\n",
         "properties": {
           "consents": {
             "type": "object",
@@ -5574,7 +5865,8 @@
           "pollutionTypes",
           "notes",
           "reviewStatus",
-          "spot"
+          "spot",
+          "photos"
         ],
         "properties": {
           "id": {
@@ -5652,6 +5944,27 @@
               },
               "adminAreaCode": {
                 "type": "string"
+              }
+            }
+          },
+          "photos": {
+            "type": "array",
+            "description": "Pollution photos (task 015), viewable by moderators of the region",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "url": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -5862,6 +6175,84 @@
                   "description": "`*` = the whole country"
                 }
               }
+            }
+          }
+        }
+      },
+      "Photo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "surfSessionId",
+          "mimeType",
+          "width",
+          "height",
+          "bytes",
+          "createdAt",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "surfSessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/webp",
+              "image/jpeg"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "description": "GET path of the image (same origin, cookie auth)"
+          }
+        }
+      },
+      "PhotoEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "photo"
+        ],
+        "properties": {
+          "photo": {
+            "$ref": "#/components/schemas/Photo"
+          }
+        }
+      },
+      "PhotoList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
             }
           }
         }

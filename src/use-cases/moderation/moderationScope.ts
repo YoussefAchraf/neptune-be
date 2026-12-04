@@ -17,6 +17,12 @@ export async function moderationScope(actor: IAccessTokenClaims, moderation: IMo
   return moderation.regionsOf(actor.userId);
 }
 
+/** Whether a spot region is inside a scope (null = every region, `*` = the whole country). */
+export function inScope(scope: ModerationScope, spot: IModeratorRegion): boolean {
+  if (scope === null) return true;
+  return scope.some((region) => region.countryCode === spot.countryCode && (region.adminAreaCode === '*' || region.adminAreaCode === spot.adminAreaCode));
+}
+
 /** Uppercase, no duplicates, at most MAX_MODERATOR_REGIONS (same shape as organization regions, Q-010 c). */
 export function normalizeModeratorRegions(regions: readonly IModeratorRegion[]): IModeratorRegion[] {
   const unique = new Map<string, IModeratorRegion>();

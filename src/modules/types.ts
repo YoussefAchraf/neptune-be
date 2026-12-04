@@ -27,6 +27,7 @@ import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IModerationRepository } from '../domain/interfaces/IModerationRepository';
 import type { IOrganizationRepository } from '../domain/interfaces/IOrganizationRepository';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
+import type { IPhotoStore } from '../domain/interfaces/IPhotoStore';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
 import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshTokenRepository';
 import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
@@ -45,6 +46,7 @@ export interface IRepositories {
   analytics: IAnalyticsRepository;
   billing: IBillingRepository;
   moderation: IModerationRepository;
+  photos: IPhotoStore;
   organizations: IOrganizationRepository;
   healthFollowUps: IHealthFollowUpRepository;
   dailyJobs: IDailyJobsRepository;
@@ -83,6 +85,8 @@ export interface ISharedDependencies {
   billingGateway: IBillingGateway;
   /** Frontend origin, for links the browser follows (billing return URLs). */
   appBaseUrl: string;
+  /** Photo storage budget in bytes (task 015, ADR 0010). */
+  photoBudgetBytes: number;
   /** Bearer token of the daily jobs route; null = every call is refused. */
   jobsToken: string | null;
   repositories: IRepositories;

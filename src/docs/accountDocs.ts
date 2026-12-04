@@ -427,7 +427,7 @@ export const accountSchemas = {
       "organizationMembership",
       "spotSubmissions"
     ],
-    "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus. Typed loosely here.\n",
+    "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus, photos (metadata, task 015). Typed loosely here.\n",
     "properties": {
       "consents": {
         "type": "object",

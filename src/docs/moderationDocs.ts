@@ -134,6 +134,7 @@ export const moderationSchemas = {
     notes: { type: 'string', nullable: true },
     reviewStatus: { type: 'string', enum: ['not_flagged', 'unreviewed', 'validated', 'rejected'] },
     spot: object({ id: uuid, name: { type: 'string' }, city: { type: 'string' }, countryCode: { type: 'string' }, adminAreaCode: { type: 'string' } }),
+    photos: { type: 'array', description: 'Pollution photos (task 015), viewable by moderators of the region', items: object({ id: uuid, url: { type: 'string' } }) },
   }),
   ReviewSessionEnvelope: object({ surfSession: ref('ReviewSession') }),
   ReviewSessionPage: object({ items: { type: 'array', items: ref('ReviewSession') }, nextCursor }),

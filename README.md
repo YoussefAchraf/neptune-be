@@ -59,6 +59,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Organization billing](docs/features/billing.md) | in-progress | - | Organization admins subscribe to the pro or enterprise plan through Stripe Checkout, manage it in the Stripe portal; webhooks mirror plan and status; a fake gateway makes the flow clickable without keys. | `GET /v1/orgs/{orgSlug}/billing`<br>`POST /v1/orgs/{orgSlug}/billing/checkout-session`<br>`POST /v1/orgs/{orgSlug}/billing/portal-session`<br>`POST /v1/webhooks/stripe` |
 | [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
 | [Personal data export and account deletion](docs/features/gdpr.md) | in-progress | - | Users download everything Neptune holds about them as JSON and delete their account; sign-in stops at once and a daily job erases the person 30 days later while sessions stay as anonymous statistics. | `GET /v1/account/export`<br>`POST /v1/account/deletion` |
+| [Pollution photos](docs/features/photos.md) | in-progress | - | Session owners attach up to 3 browser-compressed pollution photos (WebP/JPEG, <= 300 kB) stored in Postgres; metadata is stripped, a byte budget caps storage, moderators of the region and super admins can view them. | `POST /v1/surf-sessions/{id}/photos`<br>`GET /v1/surf-sessions/{id}/photos`<br>`GET /v1/photos/{photoId}`<br>`DELETE /v1/photos/{photoId}` |
 | [Spot submissions and moderation](docs/features/moderation.md) | in-progress | - | Signed-in users suggest spots (pending until approved); moderators of a region approve spots and validate or reject flagged pollution reports, without seeing who reported them; super admins assign moderators to regions. | `POST /v1/spots`<br>`GET /v1/spots/submissions`<br>`GET /v1/moderation/scope`<br>`GET /v1/moderation/spots`<br>`POST /v1/moderation/spots/{id}/approve`<br>`POST /v1/moderation/spots/{id}/reject`<br>`GET /v1/moderation/surf-sessions`<br>`POST /v1/moderation/surf-sessions/{id}/validate`<br>`POST /v1/moderation/surf-sessions/{id}/reject`<br>`GET /v1/admin/moderators`<br>`POST /v1/admin/moderators`<br>`PUT /v1/admin/moderators/{userId}/regions` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
@@ -124,8 +125,12 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/orgs/{orgSlug}/members` | Members (any member) and pending invites (admins only, else empty) | public | `listOrganizationMembers` |
 | PATCH | `/v1/orgs/{orgSlug}/members/{userId}` | Change a member role (admins) | public | `changeOrganizationMemberRole` |
 | DELETE | `/v1/orgs/{orgSlug}/members/{userId}` | Remove a member (admins) or leave (self) | public | `removeOrganizationMember` |
+| GET | `/v1/photos/{photoId}` | The image bytes | public | `getPhoto` |
+| DELETE | `/v1/photos/{photoId}` | Remove a photo of my surf session | public | `deletePhoto` |
 | POST | `/v1/spots` | Suggest a new spot (pending until a moderator approves it) | public | `submitSpot` |
 | GET | `/v1/spots/submissions` | The spots I suggested and their review status | public | `listMySpotSubmissions` |
+| GET | `/v1/surf-sessions/{id}/photos` | Photo metadata of a surf session | public | `listSessionPhotos` |
+| POST | `/v1/surf-sessions/{id}/photos` | Add a pollution photo to my surf session (raw image body) | public | `uploadSessionPhoto` |
 | POST | `/v1/webhooks/stripe` | Stripe webhook (signature-verified, idempotent) | public | `receiveStripeWebhook` |
 
 <!-- AUTO-GENERATED:API:END -->
@@ -145,6 +150,7 @@ _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 _Added_
+- Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};
 - Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
 - Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,

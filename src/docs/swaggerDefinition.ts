@@ -13,6 +13,7 @@ import { billingPaths, billingSchemas } from './billingDocs';
 import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
 import { moderationPaths, moderationSchemas } from './moderationDocs';
 import { organizationPaths, organizationSchemas } from './organizationDocs';
+import { photoPaths, photoSchemas } from './photoDocs';
 
 const ERROR_CODE_VALUES = [
   'VALIDATION_FAILED',
@@ -29,6 +30,8 @@ const ERROR_CODE_VALUES = [
   'SEAT_LIMIT_REACHED',
   'SUBSCRIPTION_INACTIVE',
   'ACCOUNT_DELETED',
+  'PAYLOAD_TOO_LARGE',
+  'PHOTO_STORAGE_FULL',
   'FORECAST_UNAVAILABLE',
   'ASSISTANT_UNAVAILABLE',
   'INTERNAL_ERROR',
@@ -47,6 +50,7 @@ export const swaggerSpec = {
     ...analyticsPaths,
     ...billingPaths,
     ...moderationPaths,
+    ...photoPaths,
   },
   components: {
     schemas: {
@@ -67,6 +71,7 @@ export const swaggerSpec = {
       ...analyticsSchemas,
       ...billingSchemas,
       ...moderationSchemas,
+      ...photoSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

@@ -19,7 +19,10 @@ export class PgAccountDataRepository implements IAccountDataRepository {
         where: { userId },
         orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
         take: MAX_EXPORT_SESSIONS,
-        include: { spot: { select: { id: true, name: true, city: true } } },
+        include: {
+          spot: { select: { id: true, name: true, city: true } },
+          photos: { select: { id: true, mimeType: true, width: true, height: true, bytes: true, createdAt: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+        },
       }),
       this.prisma.healthFollowUp.findMany({ where: { userId }, orderBy: { reportedAt: 'asc' }, select: { surfSessionId: true, symptoms: true, reportedAt: true } }),
       withRlsBypass(this.prisma, (tx) => tx.organizationMember.findUnique({ where: { userId }, include: { organization: { select: { name: true, slug: true } } } })),
@@ -40,6 +43,7 @@ export class PgAccountDataRepository implements IAccountDataRepository {
         notes: row.notes,
         forecastAtSession: row.forecastAtSession,
         reviewStatus: row.reviewStatus,
+        photos: row.photos,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       })),
@@ -64,6 +68,8 @@ export class PgAccountDataRepository implements IAccountDataRepository {
       const user = await tx.user.findFirst({ where: { id: userId, deletionRequestedAt: { lte: requestedBefore } }, select: { id: true } });
       if (!user) return 'missing';
       await tx.healthFollowUp.deleteMany({ where: { userId } });
+      // Photos may show people or places tied to the user: erased, while the anonymized observations stay (ADR 0010).
+      await tx.sessionPhoto.deleteMany({ where: { surfSession: { userId } } });
       const member = await tx.organizationMember.findUnique({ where: { userId } });
       if (member) {
         await tx.organizationMember.delete({ where: { userId } });

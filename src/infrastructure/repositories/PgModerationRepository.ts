@@ -23,7 +23,11 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client';
 const SESSION_SELECT = {
   id: true, startedAt: true, endedAt: true, createdAt: true, pollutionLevel: true, pollutionTypes: true, notes: true, reviewStatus: true,
   spot: { select: { id: true, name: true, city: true, countryCode: true, adminAreaCode: true } },
+  photos: { select: { id: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.SurfSessionSelect;
+
+type SessionRow = Prisma.SurfSessionGetPayload<{ select: typeof SESSION_SELECT }>;
+const toReviewed = ({ photos, ...row }: SessionRow): IReviewedSession => ({ ...row, photoIds: photos.map((photo) => photo.id) });
 
 function after(cursor?: IModerationCursor): Prisma.SpotWhereInput & Prisma.SurfSessionWhereInput {
   return cursor ? { OR: [{ createdAt: { gt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { gt: cursor.id } }] } : {};
@@ -94,11 +98,12 @@ export class PgModerationRepository implements IModerationRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: limit,
       select: SESSION_SELECT,
-    });
+    }).then((rows) => rows.map(toReviewed));
   }
 
   async findSession(id: string, scope: ModerationScope): Promise<IReviewedSession | null> {
-    return this.prisma.surfSession.findFirst({ where: { id, spot: spotRegionWhere(scope) }, select: SESSION_SELECT });
+    const row = await this.prisma.surfSession.findFirst({ where: { id, spot: spotRegionWhere(scope) }, select: SESSION_SELECT });
+    return row ? toReviewed(row) : null;
   }
 
   async reviewSession(id: string, decision: SessionDecision): Promise<boolean> {

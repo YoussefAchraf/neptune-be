@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous
+  pollution reports (72 h, 30 days) and symptoms from 5 reports; rejected sessions excluded (spots.yaml 1.2.0).
 - Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and
   the 5 latest sessions of the caller (contract surf-sessions.yaml 1.1.0).
 - Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};

@@ -33,6 +33,7 @@ import type { IRefreshTokenRepository } from '../domain/interfaces/IRefreshToken
 import type { ISecureTokenGenerator } from '../domain/interfaces/ISecureTokenGenerator';
 import type { ISpotForecastRepository } from '../domain/interfaces/ISpotForecastRepository';
 import type { ISpotReadRepository } from '../domain/interfaces/ISpotReadRepository';
+import type { ISpotSignalRepository } from '../domain/interfaces/ISpotSignalRepository';
 import type { ISurfSessionRepository } from '../domain/interfaces/ISurfSessionRepository';
 import type { IUserReadRepository } from '../domain/interfaces/IUserReadRepository';
 import type { IUserRepository } from '../domain/interfaces/IUserRepository';
@@ -54,6 +55,7 @@ export interface IRepositories {
   surfSessions: ISurfSessionRepository;
   spotForecasts: ISpotForecastRepository;
   spotReads: ISpotReadRepository;
+  spotSignals: ISpotSignalRepository;
   users: IUserRepository;
   userReads: IUserReadRepository;
   refreshTokens: IRefreshTokenRepository;

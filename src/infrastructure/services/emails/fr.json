@@ -34,5 +34,14 @@
     ],
     "label": "Répondre au suivi",
     "ignore": "Si tout allait bien, répondez « aucun symptôme ». Pour ne plus recevoir ces rappels, retirez le consentement santé dans votre compte."
+  },
+  "organizationInvite": {
+    "subject": "Invitation à rejoindre {{organization}} sur Neptune",
+    "lines": [
+      "Vous êtes invité·e à rejoindre {{organization}} sur Neptune, le carnet de session qui partage les observations sur la qualité de l’eau avec les associations.",
+      "Connectez-vous (ou créez votre compte avec cette adresse e-mail), puis ouvrez le lien ci-dessous. Il est valable 7 jours."
+    ],
+    "label": "Rejoindre {{organization}}",
+    "ignore": "Si vous n’attendiez pas cette invitation, ignorez cet e-mail."
   }
 }

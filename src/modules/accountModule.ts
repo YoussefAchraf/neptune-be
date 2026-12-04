@@ -27,7 +27,7 @@ export const createAccountModule: FeatureModuleFactory = (deps) => {
     confirmEmailVerification: new ConfirmEmailVerificationUseCase(emailTokens, users, secureTokens, issueSession, clock, logger),
     requestPasswordReset: new RequestPasswordResetUseCase(users, issueEmailToken, accountMailer, logger),
     confirmPasswordReset: new ConfirmPasswordResetUseCase(emailTokens, users, refreshTokens, secureTokens, hasher, clock, logger),
-    updateProfile: new UpdateProfileUseCase(users, clock),
+    updateProfile: new UpdateProfileUseCase(users, clock, deps.repositories.organizations),
     changePassword: new ChangePasswordUseCase(users, refreshTokens, hasher, issueSession, clock, logger),
   }, {
     secure: authSettings.cookieSecure,

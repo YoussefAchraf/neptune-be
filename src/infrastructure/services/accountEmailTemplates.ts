@@ -23,7 +23,7 @@ interface IEmailCopy {
   ignore: string;
 }
 
-type CopyKind = 'verify' | 'existing' | 'reset' | 'healthReminder';
+type CopyKind = 'verify' | 'existing' | 'reset' | 'healthReminder' | 'organizationInvite';
 
 const COPY: Record<MailLocale, Record<CopyKind, IEmailCopy>> = { fr, en };
 
@@ -57,4 +57,11 @@ export function passwordResetEmail(locale: MailLocale, link: string): IRenderedE
 
 export function healthReminderEmail(locale: MailLocale, displayName: string, link: string): IRenderedEmail {
   return render(COPY[locale].healthReminder, link, displayName);
+}
+
+/** Task 010: `{{organization}}` in the copy is replaced by the (escaped at render) organization name. */
+export function organizationInviteEmail(locale: MailLocale, organizationName: string, link: string): IRenderedEmail {
+  const copy = COPY[locale].organizationInvite;
+  const fill = (value: string): string => value.replaceAll('{{organization}}', organizationName);
+  return render({ ...copy, subject: fill(copy.subject), lines: copy.lines.map(fill), label: fill(copy.label) }, link);
 }

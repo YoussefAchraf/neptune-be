@@ -25,4 +25,8 @@ export class LogOnlyAccountMailer implements IAccountMailer {
   async sendHealthReminder(): Promise<void> {
     this.logger.warn('email.not_sent', { kind: 'healthReminder', reason: 'SMTP_HOST not configured' });
   }
+
+  async sendOrganizationInvite(): Promise<void> {
+    this.logger.warn('email.not_sent', { kind: 'organizationInvite', reason: 'SMTP_HOST not configured' });
+  }
 }

@@ -7,7 +7,7 @@
  */
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-import { alreadyRegisteredEmail, healthReminderEmail, passwordResetEmail, verificationEmail } from './accountEmailTemplates';
+import { alreadyRegisteredEmail, healthReminderEmail, organizationInviteEmail, passwordResetEmail, verificationEmail } from './accountEmailTemplates';
 import type { IRenderedEmail } from './accountEmailTemplates';
 import type { IAccountMailer, MailLocale } from '../../domain/interfaces/IAccountMailer';
 
@@ -49,6 +49,11 @@ export class SmtpAccountMailer implements IAccountMailer {
 
   async sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void> {
     await this.send(message.to, healthReminderEmail(message.locale, message.displayName, `${this.appBaseUrl}/check-in`));
+  }
+
+  async sendOrganizationInvite(message: { to: string; locale: MailLocale; organizationName: string; token: string }): Promise<void> {
+    const link = `${this.appBaseUrl}/org-invite#token=${encodeURIComponent(message.token)}`;
+    await this.send(message.to, organizationInviteEmail(message.locale, message.organizationName, link));
   }
 
   private async send(to: string, email: IRenderedEmail): Promise<void> {

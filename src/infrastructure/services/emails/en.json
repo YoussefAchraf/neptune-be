@@ -34,5 +34,14 @@
     ],
     "label": "Answer the check-in",
     "ignore": "If you felt fine, you can answer \"no symptoms\". If you do not want these reminders, withdraw the health consent in your account."
+  },
+  "organizationInvite": {
+    "subject": "You are invited to join {{organization}} on Neptune",
+    "lines": [
+      "You are invited to join {{organization}} on Neptune, the logbook watermen use to share water-quality observations with associations.",
+      "Sign in (or create your account with this email address), then open the link below. It is valid for 7 days."
+    ],
+    "label": "Join {{organization}}",
+    "ignore": "If you did not expect this invitation, you can ignore this email."
   }
 }

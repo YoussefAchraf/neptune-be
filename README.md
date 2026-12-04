@@ -55,6 +55,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 | [In-app assistant](docs/features/assistant.md) | released | 0.4.0 | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
 | [Health check-ins and daily jobs](docs/features/health.md) | in-progress | - | Opt-in health consent, a symptom check-in after each session, reminder emails and the daily jobs endpoint - all behind HEALTH_FEATURES_ENABLED. | `GET /v1/features`<br>`PUT /v1/account/health-consent`<br>`DELETE /v1/account/health-consent`<br>`GET /v1/health-follow-ups/pending`<br>`PUT /v1/health-follow-ups/{surfSessionId}`<br>`POST /v1/internal/jobs/daily` |
+| [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -76,6 +77,9 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | POST | `/v1/account/password-reset` | Send a password reset link | public | `requestPasswordReset` |
 | POST | `/v1/account/password-reset/confirm` | Set a new password with a reset token | public | `confirmPasswordReset` |
 | POST | `/v1/account/register` | Create an account and send the verification email | public | `register` |
+| GET | `/v1/admin/organizations` | Every organization with regions and seats (super admin) | public | `listOrganizations` |
+| POST | `/v1/admin/organizations` | Create an organization (super admin) | public | `createOrganization` |
+| PUT | `/v1/admin/organizations/{slug}/regions` | Replace the regions of an organization (super admin) | public | `setOrganizationRegions` |
 | GET | `/v1/assistant` | Is the assistant switched on | public | `getAssistantStatus` |
 | POST | `/v1/assistant/chat` | One assistant answer about Neptune | public | `askAssistant` |
 | POST | `/v1/auth/login` | Sign in with email and password | public | `login` |
@@ -86,6 +90,13 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | PUT | `/v1/health-follow-ups/{surfSessionId}` | Report how I felt after one of my sessions (one report per session, replaced on repeat) | public | `submitFollowUp` |
 | GET | `/v1/health-follow-ups/pending` | My sessions ended 12 h - 7 days ago without a check-in | public | `listPendingFollowUps` |
 | POST | `/v1/internal/jobs/daily` | Run the daily jobs (scheduler only) | jobsToken | `runDailyJobs` |
+| POST | `/v1/org-invites/accept` | Join the organization of an invite (signed-in invitee) | public | `acceptOrganizationInvite` |
+| GET | `/v1/orgs/{orgSlug}` | The organization shell: plan, status, regions, seats, my role | public | `getOrganization` |
+| POST | `/v1/orgs/{orgSlug}/invites` | Invite an email address (admins); emails a link /org-invite#token= | public | `inviteOrganizationMember` |
+| DELETE | `/v1/orgs/{orgSlug}/invites/{inviteId}` | Revoke a pending invite (admins) | public | `revokeOrganizationInvite` |
+| GET | `/v1/orgs/{orgSlug}/members` | Members (any member) and pending invites (admins only, else empty) | public | `listOrganizationMembers` |
+| PATCH | `/v1/orgs/{orgSlug}/members/{userId}` | Change a member role (admins) | public | `changeOrganizationMemberRole` |
+| DELETE | `/v1/orgs/{orgSlug}/members/{userId}` | Remove a member (admins) or leave (self) | public | `removeOrganizationMember` |
 
 <!-- AUTO-GENERATED:API:END -->
 
@@ -102,6 +113,7 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 _Added_
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
+- Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
 
 **0.4.0 - 2026-12-04**
 

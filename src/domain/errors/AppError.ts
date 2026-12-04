@@ -53,6 +53,10 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.CONSENT_REQUIRED, 'Health consent required', 403);
   }
 
+  static seatLimitReached(): AppError {
+    return new AppError(ERROR_CODES.SEAT_LIMIT_REACHED, 'The organization has no seat left for its plan', 409);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

@@ -7,6 +7,7 @@ import type { Express } from 'express';
 import { FakeAccountMailer } from './fakeAccountMailer';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryHealthStore } from './inMemoryHealthStore';
+import { InMemoryOrganizationStore } from './inMemoryOrganizationStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
@@ -28,6 +29,7 @@ export interface ITestApp {
   clock: FixedClock;
   probe: SwitchProbe;
   health: InMemoryHealthStore;
+  organizations: InMemoryOrganizationStore;
 }
 
 export interface ITestAppOptions {
@@ -46,6 +48,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const clock = new FixedClock();
   const probe = new SwitchProbe('postgres');
   const health = new InMemoryHealthStore(store);
+  const organizations = new InMemoryOrganizationStore(store);
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -60,7 +63,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     assistantModel: options.assistantModel ?? null,
     features: { health: options.healthEnabled ?? true },
     jobsToken: options.jobsToken ?? null,
-    repositories: { healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -68,5 +71,5 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     requestBodyLimit: '100kb',
     trustProxy: false,
   });
-  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations };
 }

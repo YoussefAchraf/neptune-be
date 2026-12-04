@@ -22,7 +22,7 @@ export function dailyJobSteps(_deps: ISharedDependencies): IDailyJobStep[] {
 function controllerFor(deps: ISharedDependencies): HealthCheckInController {
   const { users, healthFollowUps, dailyJobs } = deps.repositories;
   return new HealthCheckInController({
-    grantConsent: new GrantHealthConsentUseCase(users, deps.clock),
+    grantConsent: new GrantHealthConsentUseCase(users, deps.clock, deps.repositories.organizations),
     withdrawConsent: new WithdrawHealthConsentUseCase(users, healthFollowUps, deps.clock, deps.logger),
     listPending: new ListPendingFollowUpsUseCase(users, healthFollowUps, deps.clock),
     submitFollowUp: new SubmitFollowUpUseCase(users, healthFollowUps, deps.ids, deps.clock),

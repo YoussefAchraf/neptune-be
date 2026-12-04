@@ -18,6 +18,7 @@ export function surfSessionRoutes(controller: SurfSessionController, authenticat
   const emptyQuery = z.strictObject({});
   router.post('/', limiter, authenticate, validate({ query: emptyQuery, body: createSessionSchema }), (req, res) => controller.create(req, res));
   router.get('/mine', limiter, authenticate, validate({ query: listSessionsSchema }), (req, res) => controller.list(req, res));
+  router.get('/mine/summary', limiter, authenticate, validate({ query: emptyQuery }), (req, res) => controller.summary(req, res));
   router.get('/:id', limiter, authenticate, validate({ query: emptyQuery, params: sessionParamsSchema }), (req, res) => controller.get(req, res));
   router.patch('/:id', limiter, authenticate, validate({ query: emptyQuery, params: sessionParamsSchema, body: updateSessionSchema }), (req, res) => controller.patch(req, res));
   return router;

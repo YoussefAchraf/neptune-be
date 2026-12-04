@@ -61,3 +61,18 @@ it('enforces authentication, CSRF and strict shapes', async () => {
   expect(bad.body).toMatchObject({ code: 'VALIDATION_FAILED' });
   await http.get(`${path  }/mine`).set('Cookie', cookie('owner')).query({ cursor: 'invalid' }).expect(422);
 });
+
+it('returns the logbook summary scoped to the caller, with 12 zero-filled months', async () => {
+  const { http, cookie } = fixture();
+  const auth = cookie('owner');
+  await http.post(path).set('Cookie', auth).set('X-CSRF-Token', 'test').send(input).expect(201);
+  const summary = await http.get(`${path}/mine/summary`).set('Cookie', auth).expect(200);
+  expect(summary.headers['cache-control']).toBe('no-store');
+  expect(summary.body.summary.byMonth).toHaveLength(12);
+  expect(summary.body.summary.byMonth[0]).toEqual({ month: '2025-02', sessions: 0, minutes: 0 });
+  expect(summary.body.summary.byMonth[11]).toEqual({ month: '2026-01', sessions: 0, minutes: 0 });
+  expect(summary.body.summary.recent).toHaveLength(1);
+  expect((await http.get(`${path}/mine/summary`).set('Cookie', cookie('stranger')).expect(200)).body.summary.recent).toEqual([]);
+  await http.get(`${path}/mine/summary`).set('Cookie', auth).query({ extra: 1 }).expect(422);
+  await http.get(`${path}/mine/summary`).expect(401);
+});

@@ -11,6 +11,7 @@ import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
 import { billingPaths, billingSchemas } from './billingDocs';
 import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
+import { logbookPaths, logbookSchemas } from './logbookDocs';
 import { moderationPaths, moderationSchemas } from './moderationDocs';
 import { organizationPaths, organizationSchemas } from './organizationDocs';
 import { photoPaths, photoSchemas } from './photoDocs';
@@ -51,6 +52,7 @@ export const swaggerSpec = {
     ...billingPaths,
     ...moderationPaths,
     ...photoPaths,
+    ...logbookPaths,
   },
   components: {
     schemas: {
@@ -72,6 +74,7 @@ export const swaggerSpec = {
       ...billingSchemas,
       ...moderationSchemas,
       ...photoSchemas,
+      ...logbookSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

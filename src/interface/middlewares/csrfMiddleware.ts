@@ -21,13 +21,22 @@ export const CSRF_EXEMPT_PATHS: ReadonlySet<string> = new Set([
   '/v1/account/email-verification/confirm',
   '/v1/account/password-reset',
   '/v1/account/password-reset/confirm',
+  // Anonymous callers may chat. A signed-in caller's identity is only used when the CSRF header matches
+  // (interface/middlewares/authenticateMiddleware.ts identifyIfPresent), so a cross-site request stays anonymous.
+  '/v1/assistant/chat',
 ]);
 
-function sameToken(cookie: unknown, header: unknown): boolean {
+export function sameToken(cookie: unknown, header: unknown): boolean {
   if (typeof cookie !== 'string' || typeof header !== 'string' || cookie.length === 0) return false;
   const a = Buffer.from(cookie);
   const b = Buffer.from(header);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** True when the request echoes the csrfToken cookie in X-CSRF-Token. */
+export function hasValidCsrf(req: Request): boolean {
+  const cookies = req.cookies as Record<string, unknown> | undefined;
+  return sameToken(cookies?.['csrfToken'], req.get('X-CSRF-Token'));
 }
 
 export function csrfMiddleware(): RequestHandler {

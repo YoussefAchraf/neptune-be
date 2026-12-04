@@ -72,6 +72,7 @@ it('returns the logbook summary scoped to the caller, with 12 zero-filled months
   expect(summary.body.summary.byMonth[0]).toEqual({ month: '2025-02', sessions: 0, minutes: 0 });
   expect(summary.body.summary.byMonth[11]).toEqual({ month: '2026-01', sessions: 0, minutes: 0 });
   expect(summary.body.summary.recent).toHaveLength(1);
+  expect(summary.body.summary).toMatchObject({ offSeasonSessions: 0, offSeasonMinutes: 0 });
   expect((await http.get(`${path}/mine/summary`).set('Cookie', cookie('stranger')).expect(200)).body.summary.recent).toEqual([]);
   await http.get(`${path}/mine/summary`).set('Cookie', auth).query({ extra: 1 }).expect(422);
   await http.get(`${path}/mine/summary`).expect(401);

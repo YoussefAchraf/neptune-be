@@ -1,6 +1,6 @@
 /**
  * LAYER    docs
- * ROLE     OpenAPI fragment of the personal logbook summary (task 016, contracts/openapi/surf-sessions.yaml 1.1.0).
+ * ROLE     OpenAPI fragment of the personal logbook summary (tasks 016, 022, contracts/openapi/surf-sessions.yaml 1.2.0).
  *          Merged by swaggerDefinition.ts.
  * RULES    Must describe exactly what surfSessionRoutes + SurfSessionController.summary return.
  */
@@ -29,11 +29,13 @@ export const logbookSchemas = {
     properties: {
       summary: {
         type: 'object',
-        required: ['sessions', 'minutes', 'spots', 'pollutionReports', 'firstSessionAt', 'byMonth', 'favoriteSpot', 'recent'],
+        required: ['sessions', 'minutes', 'spots', 'pollutionReports', 'offSeasonSessions', 'offSeasonMinutes', 'firstSessionAt', 'byMonth', 'favoriteSpot', 'recent'],
         properties: {
           sessions: count, minutes: count,
           spots: { ...count, description: 'Distinct spots surfed' },
           pollutionReports: { ...count, description: 'Sessions where pollution other than none was reported' },
+          offSeasonSessions: { ...count, description: 'Sessions started outside the bathing season (UTC months June-September are the season)' },
+          offSeasonMinutes: count,
           firstSessionAt: { type: 'string', format: 'date-time', nullable: true },
           byMonth: { type: 'array', minItems: 12, maxItems: 12, items: { type: 'object', required: ['month', 'sessions', 'minutes'],
             properties: { month: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}$' }, sessions: count, minutes: count } } },

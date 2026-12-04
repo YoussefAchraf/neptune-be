@@ -53,6 +53,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
+| [In-app assistant](docs/features/assistant.md) | in-progress | unreleased | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -72,6 +73,8 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | POST | `/v1/account/password-reset` | Send a password reset link | public | `requestPasswordReset` |
 | POST | `/v1/account/password-reset/confirm` | Set a new password with a reset token | public | `confirmPasswordReset` |
 | POST | `/v1/account/register` | Create an account and send the verification email | public | `register` |
+| GET | `/v1/assistant` | Is the assistant switched on | public | `getAssistantStatus` |
+| POST | `/v1/assistant/chat` | One assistant answer about Neptune | public | `askAssistant` |
 | POST | `/v1/auth/login` | Sign in with email and password | public | `login` |
 | POST | `/v1/auth/logout` | Revoke the current session and clear auth cookies | public | `logout` |
 | POST | `/v1/auth/refresh` | Rotate the refresh token and issue a new access token | refreshCookie | `refreshSession` |
@@ -87,6 +90,11 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
+
+**Unreleased (merged into dev)**
+
+_Added_
+- In-app assistant (020): GET /v1/assistant and POST /v1/assistant/chat. Answers about Neptune only, with function
 
 **0.3.1 - 2026-12-04**
 

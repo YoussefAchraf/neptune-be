@@ -10,6 +10,7 @@ import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
 import { buildApp } from '../../src/app';
+import type { IAssistantModel } from '../../src/domain/interfaces/IAssistantModel';
 import { CryptoSecureTokenGenerator } from '../../src/infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../../src/infrastructure/security/JwtAccessTokenService';
 import type { ISharedDependencies } from '../../src/modules/types';
@@ -27,7 +28,7 @@ export interface ITestApp {
   probe: SwitchProbe;
 }
 
-export function buildTestApp(): ITestApp {
+export function buildTestApp(options: { assistantModel?: IAssistantModel } = {}): ITestApp {
   const store = new InMemoryUserStore();
   const refreshTokens = new InMemoryRefreshTokenStore();
   const emailTokens = new InMemoryEmailTokenStore();
@@ -45,6 +46,7 @@ export function buildTestApp(): ITestApp {
     authSettings: { refreshTokenTtlMs: 30 * 24 * 60 * 60 * 1000, refreshCookiePath: '/v1/auth', cookieSecure: false },
     accountMailer,
     forecastProvider: { fetch: async () => [] },
+    assistantModel: options.assistantModel ?? null,
     repositories: { exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };

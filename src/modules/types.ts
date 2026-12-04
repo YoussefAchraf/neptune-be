@@ -11,6 +11,7 @@
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
+import type { IAssistantModel } from '../domain/interfaces/IAssistantModel';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { IExportRepository } from '../domain/interfaces/IExportRepository';
@@ -58,6 +59,8 @@ export interface ISharedDependencies {
   secureTokens: ISecureTokenGenerator;
   authSettings: IAuthSettings;
   forecastProvider: IForecastProvider;
+  /** null = no assistant configured (no API key). */
+  assistantModel: IAssistantModel | null;
   accountMailer: IAccountMailer;
   repositories: IRepositories;
   probes: IReadinessProbe[];

@@ -46,6 +46,10 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().min(3).default('Neptune <no-reply@neptune.local>'),
   // Express 'trust proxy': false, true, or a hop count. Needed for the client IP behind Render (rate limits).
+  // In-app assistant (task 020). Without ASSISTANT_API_KEY the assistant is off (GET /v1/assistant -> enabled false).
+  ASSISTANT_API_KEY: z.string().min(10).optional(),
+  ASSISTANT_MODEL: z.string().regex(/^[a-z0-9.-]{3,60}$/).default('gemini-3.5-flash-lite'),
+  ASSISTANT_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://generativelanguage.googleapis.com'),
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
 
@@ -70,6 +74,8 @@ export interface IAppConfig {
   };
   readonly forecast: { readonly weatherBaseUrl: string; readonly marineBaseUrl: string };
   readonly trustProxy: boolean | number;
+  /** null = no API key: the assistant is switched off. */
+  readonly assistant: { readonly apiKey: string; readonly model: string; readonly baseUrl: string } | null;
   readonly mail: {
     readonly appBaseUrl: string;
     readonly from: string;
@@ -105,6 +111,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     }),
     trustProxy: env.TRUST_PROXY,
+    assistant: env.ASSISTANT_API_KEY
+      ? Object.freeze({ apiKey: env.ASSISTANT_API_KEY, model: env.ASSISTANT_MODEL, baseUrl: env.ASSISTANT_BASE_URL.replace(/\/+$/, '') })
+      : null,
     forecast: Object.freeze({ weatherBaseUrl: env.OPEN_METEO_BASE_URL, marineBaseUrl: env.OPEN_METEO_MARINE_BASE_URL }),
     mail: Object.freeze({
       appBaseUrl: env.APP_BASE_URL.replace(/\/+$/, ''),

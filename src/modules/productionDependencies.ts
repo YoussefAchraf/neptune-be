@@ -22,6 +22,7 @@ import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordH
 import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
+import { GenerativeLanguageAssistantModel } from '../infrastructure/services/GenerativeLanguageAssistantModel';
 import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
 import { OpenMeteoForecastProvider } from '../infrastructure/services/OpenMeteoForecastProvider';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
@@ -42,6 +43,9 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
   const deps: ISharedDependencies = {
     logger,
     forecastProvider: new OpenMeteoForecastProvider(config.forecast.weatherBaseUrl, config.forecast.marineBaseUrl),
+    assistantModel: config.assistant
+      ? new GenerativeLanguageAssistantModel(config.assistant.apiKey, config.assistant.model, config.assistant.baseUrl)
+      : null,
     accountMailer: config.mail.smtp
       ? new SmtpAccountMailer(config.mail.smtp, config.mail.from, config.mail.appBaseUrl)
       : new LogOnlyAccountMailer(logger),

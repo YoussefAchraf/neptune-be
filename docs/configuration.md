@@ -40,6 +40,10 @@ store - never commit `.env`.
 | `ASSISTANT_API_KEY` | now | no | - | Generative Language API key for the in-app assistant (task 020). Unset = assistant off. Secret store only. The free tier may not serve users in the EEA, Switzerland or the UK: production needs a paid key |
 | `ASSISTANT_MODEL` | now | no | `gemini-3.5-flash-lite` | Model id; must support function calling (the larger flash model answers in ~40 s on the free tier) |
 | `ASSISTANT_BASE_URL` | now | no | `https://generativelanguage.googleapis.com` | API base URL |
+| `STRIPE_SECRET_KEY` | now | no | - | Stripe secret (or restricted) key, `sk_test_`/`sk_live_` (task 012). Unset = FakeBillingGateway: checkout completes at once without payment, webhooks are refused. Secret store only |
+| `STRIPE_WEBHOOK_SECRET` | with key | with key | - | Signing secret of the webhook endpoint `/api/v1/webhooks/stripe` (`whsec_`). Secret store only |
+| `STRIPE_PRICE_PRO` | with key | with key | - | Stripe price id of the `pro` plan (`price_`), created by the owner |
+| `STRIPE_PRICE_ENTERPRISE` | with key | with key | - | Stripe price id of the `enterprise` plan (`price_`), created by the owner |
 
 Compose-only: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `PGADMIN_PASSWORD`,
 `DEV_PORT`, `PGADMIN_PORT`. New variables are added to `env.ts`, `.env.example` and this table in the same change.

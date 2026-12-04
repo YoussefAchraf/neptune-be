@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
+- Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
@@ -25,6 +26,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   pollution,health} over the organization regions (health months under 5 reports suppressed) and anonymized
   exports surf-sessions.csv / .geojson audited with the organization; index surf_sessions(started_at);
   `npm run db:seed-load` (dev load data).
+- Billing (012): GET /v1/orgs/{orgSlug}/billing, admin checkout and portal sessions (Stripe SDK 23.2.0, or a fake
+  gateway without STRIPE_SECRET_KEY), signature-verified idempotent POST /v1/webhooks/stripe mirroring plan and
+  status (stripe_events), new code SUBSCRIPTION_INACTIVE, STRIPE_* configuration.
 
 ## [0.4.0] - 2026-12-04
 

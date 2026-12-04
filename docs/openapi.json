@@ -1677,6 +1677,16 @@
               }
             }
           },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
             "content": {
@@ -1763,6 +1773,16 @@
           },
           "401": {
             "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1865,6 +1885,16 @@
               }
             }
           },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
             "content": {
@@ -1951,6 +1981,16 @@
           },
           "401": {
             "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2053,6 +2093,16 @@
               }
             }
           },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
             "content": {
@@ -2139,6 +2189,16 @@
           },
           "401": {
             "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2241,6 +2301,16 @@
               }
             }
           },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
             "content": {
@@ -2335,6 +2405,16 @@
               }
             }
           },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
             "content": {
@@ -2347,6 +2427,296 @@
           },
           "422": {
             "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing": {
+      "get": {
+        "operationId": "getOrganizationBilling",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Plan, subscription status, seats, offers and provider mode",
+        "description": "Every member reads it; canManage tells whether the caller may start checkout / portal sessions. provider `fake` = no payment (local).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Billing view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing/checkout-session": {
+      "post": {
+        "operationId": "createBillingCheckoutSession",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Start a hosted checkout for a paid plan (admins)",
+        "description": "Returns the URL to redirect the browser to. ngo_free organizations are never billed (409); an organization with a live subscription changes plan in the portal (409). With the fake provider the subscription is active at once.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Redirect URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an organization admin (FORBIDDEN), or CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ngo_free, or a live subscription exists (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing/portal-session": {
+      "post": {
+        "operationId": "createBillingPortalSession",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Open the customer portal (admins)",
+        "description": "Payment method, invoices, plan change and cancelation; returns to /org/{orgSlug}/billing.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Redirect URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an organization admin (FORBIDDEN), or CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No billing account yet (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/webhooks/stripe": {
+      "post": {
+        "operationId": "receiveStripeWebhook",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Stripe webhook (signature-verified, idempotent)",
+        "description": "Raw body verified with the Stripe-Signature header (CSRF-exempt, no session). Handles checkout.session.completed, customer.subscription.created|updated|deleted and invoice.payment_failed; a replayed event id is skipped. Other types are recorded and ignored.",
+        "parameters": [
+          {
+            "name": "Stripe-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid signature, or the fake provider is active (VALIDATION_FAILED)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2388,6 +2758,8 @@
               "TOKEN_INVALID",
               "EMAIL_NOT_VERIFIED",
               "CONSENT_REQUIRED",
+              "SEAT_LIMIT_REACHED",
+              "SUBSCRIPTION_INACTIVE",
               "FORECAST_UNAVAILABLE",
               "ASSISTANT_UNAVAILABLE",
               "INTERNAL_ERROR"
@@ -3751,6 +4123,172 @@
             "items": {
               "$ref": "#/components/schemas/HealthBucket"
             }
+          }
+        }
+      },
+      "BillingEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "billing"
+        ],
+        "properties": {
+          "billing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "plan",
+              "subscriptionStatus",
+              "seats",
+              "regionLimit",
+              "dataAccess",
+              "hasBillingAccount",
+              "canManage",
+              "provider",
+              "offers"
+            ],
+            "properties": {
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "ngo_free",
+                  "pro",
+                  "enterprise"
+                ]
+              },
+              "subscriptionStatus": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "trialing",
+                  "active",
+                  "past_due",
+                  "canceled"
+                ]
+              },
+              "seats": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "used",
+                  "limit"
+                ],
+                "properties": {
+                  "used": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "regionLimit": {
+                "type": "integer",
+                "nullable": true,
+                "description": "null = every region"
+              },
+              "dataAccess": {
+                "type": "boolean",
+                "description": "false once a paid subscription is canceled (analytics answer 402)"
+              },
+              "hasBillingAccount": {
+                "type": "boolean"
+              },
+              "canManage": {
+                "type": "boolean"
+              },
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "stripe",
+                  "fake"
+                ]
+              },
+              "offers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "plan",
+                    "seats",
+                    "regions"
+                  ],
+                  "properties": {
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "pro",
+                        "enterprise"
+                      ]
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "regions": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "pro",
+              "enterprise"
+            ]
+          }
+        }
+      },
+      "RedirectUrl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "WebhookReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "received",
+          "outcome"
+        ],
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "duplicate",
+              "ignored"
+            ]
           }
         }
       }

@@ -6,6 +6,7 @@
 import { createAccountModule } from './accountModule';
 import { createAssistantModule } from './assistantModule';
 import { createAuthModule } from './authModule';
+import { createOrgBillingModule, createStripeWebhookModule } from './billingModule';
 import { createExportModule } from './exportModule';
 import { createFeaturesModule, createHealthConsentModule, createHealthFollowUpModule, createJobsModule } from './healthCheckInModule';
 import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
@@ -29,6 +30,8 @@ export function featureModules(): FeatureModuleFactory[] {
     createOrgsModule,
     createOrgAnalyticsModule,
     createOrgInvitesModule,
+    createOrgBillingModule,
+    createStripeWebhookModule,
     // createProjectsModule,   <- one line per real feature
   ];
 }

@@ -378,3 +378,12 @@ model OrganizationInvite {
   @@index([invitedBy])
   @@map("organization_invites")
 }
+
+/// Stripe webhook events already processed (task 012): the primary key makes delivery idempotent.
+model StripeEvent {
+  eventId     String   @id @map("event_id") @db.VarChar(255)
+  type        String   @db.VarChar(100)
+  processedAt DateTime @map("processed_at") @db.Timestamptz(3)
+
+  @@map("stripe_events")
+}

@@ -54,6 +54,12 @@ const envSchema = z.object({
   HEALTH_FEATURES_ENABLED: booleanString.default(false),
   // Bearer token of POST /v1/internal/jobs/daily (task 009). Unset = the route answers 401 (fail closed).
   JOBS_TOKEN: z.string().min(32).optional(),
+  // Billing (task 012). Without STRIPE_SECRET_KEY the FakeBillingGateway is used (local flow, no payment).
+  // Price ids are created by the owner in Stripe; the code stores no price.
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_/).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  STRIPE_PRICE_PRO: z.string().startsWith('price_').optional(),
+  STRIPE_PRICE_ENTERPRISE: z.string().startsWith('price_').optional(),
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
 
@@ -83,6 +89,8 @@ export interface IAppConfig {
   readonly jobsToken: string | null;
   /** null = no API key: the assistant is switched off. */
   readonly assistant: { readonly apiKey: string; readonly model: string; readonly baseUrl: string } | null;
+  /** null = no STRIPE_SECRET_KEY: the fake billing gateway runs (no payment). */
+  readonly stripe: { readonly secretKey: string; readonly webhookSecret: string; readonly prices: { readonly pro: string; readonly enterprise: string } } | null;
   readonly mail: {
     readonly appBaseUrl: string;
     readonly from: string;
@@ -100,6 +108,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   const env = parsed.data;
   if (env.NODE_ENV === 'production' && env.JOBS_TOKEN && PLACEHOLDER_SECRET.test(env.JOBS_TOKEN)) {
     throw new Error('Invalid environment configuration:\n- JOBS_TOKEN: placeholder value refused in production');
+  }
+  if (env.STRIPE_SECRET_KEY && !(env.STRIPE_WEBHOOK_SECRET && env.STRIPE_PRICE_PRO && env.STRIPE_PRICE_ENTERPRISE)) {
+    throw new Error('Invalid environment configuration:\n- STRIPE_SECRET_KEY: needs STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO and STRIPE_PRICE_ENTERPRISE');
   }
   if (env.NODE_ENV === 'production' && PLACEHOLDER_SECRET.test(env.JWT_ACCESS_SECRET)) {
     throw new Error('Invalid environment configuration:\n- JWT_ACCESS_SECRET: placeholder value refused in production');
@@ -126,6 +137,10 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     assistant: env.ASSISTANT_API_KEY
       ? Object.freeze({ apiKey: env.ASSISTANT_API_KEY, model: env.ASSISTANT_MODEL, baseUrl: env.ASSISTANT_BASE_URL.replace(/\/+$/, '') })
       : null,
+    stripe:
+      env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.STRIPE_PRICE_PRO && env.STRIPE_PRICE_ENTERPRISE
+        ? Object.freeze({ secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET, prices: Object.freeze({ pro: env.STRIPE_PRICE_PRO, enterprise: env.STRIPE_PRICE_ENTERPRISE }) })
+        : null,
     forecast: Object.freeze({ weatherBaseUrl: env.OPEN_METEO_BASE_URL, marineBaseUrl: env.OPEN_METEO_MARINE_BASE_URL }),
     mail: Object.freeze({
       appBaseUrl: env.APP_BASE_URL.replace(/\/+$/, ''),

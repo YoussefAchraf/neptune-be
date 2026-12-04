@@ -57,6 +57,10 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.SEAT_LIMIT_REACHED, 'The organization has no seat left for its plan', 409);
   }
 
+  static subscriptionInactive(): AppError {
+    return new AppError(ERROR_CODES.SUBSCRIPTION_INACTIVE, 'The organization subscription is canceled', 402);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

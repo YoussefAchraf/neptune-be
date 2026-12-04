@@ -23,6 +23,7 @@ import { PgPhotoRepository } from '../infrastructure/repositories/PgPhotoReposit
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
+import { PgSpotSignalRepository } from '../infrastructure/repositories/PgSpotSignalRepository';
 import { PgSurfSessionRepository } from '../infrastructure/repositories/PgSurfSessionRepository';
 import { PgUserReadRepository } from '../infrastructure/repositories/PgUserReadRepository';
 import { PgUserRepository } from '../infrastructure/repositories/PgUserRepository';
@@ -87,6 +88,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       surfSessions: new PgSurfSessionRepository(database.prisma),
       spotForecasts: new PgSpotForecastRepository(database.prisma),
       spotReads: new PgSpotReadRepository(database.prisma),
+      spotSignals: new PgSpotSignalRepository(database.prisma),
       users: new PgUserRepository(database.prisma),
       userReads: new PgUserReadRepository(database.prisma),
       emailTokens: new PgEmailTokenRepository(database.prisma),

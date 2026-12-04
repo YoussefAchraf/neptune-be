@@ -62,6 +62,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Personal logbook summary](docs/features/logbook.md) | in-progress | - | A signed-in surfer sees their own totals (sessions, minutes, spots, pollution reports), the last 12 months, their favourite spot and latest sessions - motivation to keep logging. | `GET /v1/surf-sessions/mine/summary` |
 | [Pollution photos](docs/features/photos.md) | in-progress | - | Session owners attach up to 3 browser-compressed pollution photos (WebP/JPEG, <= 300 kB) stored in Postgres; metadata is stripped, a byte budget caps storage, moderators of the region and super admins can view them. | `POST /v1/surf-sessions/{id}/photos`<br>`GET /v1/surf-sessions/{id}/photos`<br>`GET /v1/photos/{photoId}`<br>`DELETE /v1/photos/{photoId}` |
 | [Spot submissions and moderation](docs/features/moderation.md) | in-progress | - | Signed-in users suggest spots (pending until approved); moderators of a region approve spots and validate or reject flagged pollution reports, without seeing who reported them; super admins assign moderators to regions. | `POST /v1/spots`<br>`GET /v1/spots/submissions`<br>`GET /v1/moderation/scope`<br>`GET /v1/moderation/spots`<br>`POST /v1/moderation/spots/{id}/approve`<br>`POST /v1/moderation/spots/{id}/reject`<br>`GET /v1/moderation/surf-sessions`<br>`POST /v1/moderation/surf-sessions/{id}/validate`<br>`POST /v1/moderation/surf-sessions/{id}/reject`<br>`GET /v1/admin/moderators`<br>`POST /v1/admin/moderators`<br>`PUT /v1/admin/moderators/{userId}/regions` |
+| [Spot water-quality signal](docs/features/spot-signal.md) | in-progress | - | Public, anonymous community signal per verified spot - pollution reported in the last 72 hours, pollution and symptoms over 30 days (symptoms only from 5 reports) - plus the list of spots with recent reports for the map. | `GET /v1/spots/signals`<br>`GET /v1/spots/{spotId}/signal` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -129,6 +130,8 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/photos/{photoId}` | The image bytes | public | `getPhoto` |
 | DELETE | `/v1/photos/{photoId}` | Remove a photo of my surf session | public | `deletePhoto` |
 | POST | `/v1/spots` | Suggest a new spot (pending until a moderator approves it) | public | `submitSpot` |
+| GET | `/v1/spots/{spotId}/signal` | Community water-quality signal of one verified spot | public | `getSpotSignal` |
+| GET | `/v1/spots/signals` | Verified spots with pollution reported in the last 72 hours | public | `listSpotSignals` |
 | GET | `/v1/spots/submissions` | The spots I suggested and their review status | public | `listMySpotSubmissions` |
 | GET | `/v1/surf-sessions/{id}/photos` | Photo metadata of a surf session | public | `listSessionPhotos` |
 | POST | `/v1/surf-sessions/{id}/photos` | Add a pollution photo to my surf session (raw image body) | public | `uploadSessionPhoto` |
@@ -152,6 +155,7 @@ _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 _Added_
+- Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous
 - Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and
 - Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};
 - Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator

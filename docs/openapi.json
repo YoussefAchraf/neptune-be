@@ -4060,6 +4060,99 @@
           }
         }
       }
+    },
+    "/spots/signals": {
+      "get": {
+        "operationId": "listSpotSignals",
+        "tags": [
+          "spots"
+        ],
+        "summary": "Verified spots with pollution reported in the last 72 hours",
+        "security": [],
+        "description": "Public, anonymous counts for the map badges. A report is a session with a pollution level other than none; sessions rejected by a moderator are not counted. Most recent first, at most 500.",
+        "responses": {
+          "200": {
+            "description": "Recent signals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotSignalList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/spots/{spotId}/signal": {
+      "get": {
+        "operationId": "getSpotSignal",
+        "tags": [
+          "spots"
+        ],
+        "summary": "Community water-quality signal of one verified spot",
+        "security": [],
+        "description": "Pollution reports of the last 72 hours, pollution and symptoms over 30 days. Symptom counts only from 5 reports (suppressed below); health is null while the health features are off.",
+        "parameters": [
+          {
+            "name": "spotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotSignalEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not verified spot (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6399,6 +6492,154 @@
                 "items": {
                   "type": "object",
                   "description": "Session, as in contracts/openapi/surf-sessions.yaml"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotSignalList": {
+        "type": "object",
+        "required": [
+          "recentHours",
+          "items"
+        ],
+        "properties": {
+          "recentHours": {
+            "type": "integer",
+            "example": 72
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "spotId",
+                "reports",
+                "latestAt"
+              ],
+              "properties": {
+                "spotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reports": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "latestAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotSignalEnvelope": {
+        "type": "object",
+        "required": [
+          "signal"
+        ],
+        "properties": {
+          "signal": {
+            "type": "object",
+            "required": [
+              "spotId",
+              "recentHours",
+              "trendDays",
+              "recentReports",
+              "latestReportAt",
+              "sessions",
+              "pollutionReports",
+              "types",
+              "health"
+            ],
+            "properties": {
+              "spotId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "recentHours": {
+                "type": "integer"
+              },
+              "trendDays": {
+                "type": "integer"
+              },
+              "recentReports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "latestReportAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pollutionReports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "types": {
+                "type": "object",
+                "required": [
+                  "debris",
+                  "chemical",
+                  "bacteriological"
+                ],
+                "properties": {
+                  "debris": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "chemical": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bacteriological": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "health": {
+                "type": "object",
+                "nullable": true,
+                "required": [
+                  "minGroupSize",
+                  "suppressed"
+                ],
+                "properties": {
+                  "minGroupSize": {
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "type": "boolean"
+                  },
+                  "reports": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "otitis": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "gastroenteritis": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "skinIrritation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "none": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
                 }
               }
             }

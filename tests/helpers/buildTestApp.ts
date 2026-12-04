@@ -11,6 +11,7 @@ import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryHealthStore } from './inMemoryHealthStore';
 import { InMemoryModerationStore } from './inMemoryModerationStore';
 import { InMemoryOrganizationStore } from './inMemoryOrganizationStore';
+import { InMemoryPhotoStore } from './inMemoryPhotoStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
 import { emptyAnalytics } from './testDoubles';
@@ -38,6 +39,7 @@ export interface ITestApp {
   organizations: InMemoryOrganizationStore;
   billing: InMemoryBillingStore;
   moderation: InMemoryModerationStore;
+  photos: InMemoryPhotoStore;
 }
 
 export interface ITestAppOptions {
@@ -46,6 +48,8 @@ export interface ITestAppOptions {
   healthEnabled?: boolean;
   /** Payment provider (default: the fake gateway, like a dev setup without Stripe keys). */
   billingGateway?: IBillingGateway;
+  /** Photo budget in bytes (default 150 MB, like the env default). */
+  photoBudgetBytes?: number;
   /** JOBS_TOKEN (default null: the jobs route refuses every call). */
   jobsToken?: string | null;
 }
@@ -62,6 +66,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const billing = new InMemoryBillingStore(organizations);
   const accountData = new InMemoryAccountDataStore(store, health, organizations);
   const moderation = new InMemoryModerationStore(store);
+  const photos = new InMemoryPhotoStore();
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -76,9 +81,10 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     assistantModel: options.assistantModel ?? null,
     features: { health: options.healthEnabled ?? true },
     jobsToken: options.jobsToken ?? null,
+    photoBudgetBytes: options.photoBudgetBytes ?? 150 * 1024 * 1024,
     billingGateway: options.billingGateway ?? new FakeBillingGateway(),
     appBaseUrl: 'http://localhost:3000',
-    repositories: { accountData, analytics: emptyAnalytics, billing, moderation, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { accountData, analytics: emptyAnalytics, billing, moderation, photos, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -86,5 +92,5 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     requestBodyLimit: '100kb',
     trustProxy: false,
   });
-  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations, billing, moderation };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations, billing, moderation, photos };
 }

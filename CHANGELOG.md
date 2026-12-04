@@ -14,6 +14,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};
+  session_photos (bytea), magic-byte + header checks, Exif/XMP/IPTC stripped, 3 per session, 300 kB, budget
+  PHOTO_STORAGE_BUDGET_MB (409 PHOTO_STORAGE_FULL), ETag/304; photos queue the session for moderation, appear
+  in the moderator view and the GDPR export, and are deleted by the purge. Bodies above a parser limit now
+  answer 413 PAYLOAD_TOO_LARGE instead of 500.
 - Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator
   regions (moderator_regions); /v1/moderation scope, spot queue (approve/reject) and flagged pollution report
   queue (validate/reject, no user identity), keyset pages, audit logs; super admin /v1/admin/moderators.

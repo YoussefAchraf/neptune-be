@@ -65,6 +65,14 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.ACCOUNT_DELETED, 'This account is being deleted', 403);
   }
 
+  static payloadTooLarge(): AppError {
+    return new AppError(ERROR_CODES.PAYLOAD_TOO_LARGE, 'The request body is too large', 413);
+  }
+
+  static photoStorageFull(): AppError {
+    return new AppError(ERROR_CODES.PHOTO_STORAGE_FULL, 'Photo storage is full for now', 409);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

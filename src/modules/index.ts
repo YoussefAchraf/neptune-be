@@ -11,6 +11,7 @@ import { createExportModule } from './exportModule';
 import { createFeaturesModule, createHealthConsentModule, createHealthFollowUpModule, createJobsModule } from './healthCheckInModule';
 import { createAdminModeratorsModule, createModerationModule, createSpotSubmissionModule } from './moderationModule';
 import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
+import { createPhotoModule, createSessionPhotoModule } from './photoModule';
 import { createSpotModule } from './spotModule';
 import { createSurfSessionModule } from './surfSessionModule';
 import type { FeatureModuleFactory } from './types';
@@ -23,7 +24,9 @@ export function featureModules(): FeatureModuleFactory[] {
     createSpotSubmissionModule,
     createSpotModule,
     createExportModule,
+    createSessionPhotoModule,
     createSurfSessionModule,
+    createPhotoModule,
     createAssistantModule,
     createFeaturesModule,
     createHealthFollowUpModule,

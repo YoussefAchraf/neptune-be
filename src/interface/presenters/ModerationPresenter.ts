@@ -3,6 +3,7 @@
  * ROLE     Moderation views (task 014): a spot with its region and review status (no submitter identity), a
  *          pollution report with its spot (no user identity), a moderator with their regions (super admin).
  */
+import { photoUrl } from './PhotoPresenter';
 import { presentSpot } from './SpotPresenter';
 import type { Spot } from '../../domain/entities/Spot';
 import type { IModerator, IReviewedSession } from '../../domain/interfaces/IModerationRepository';
@@ -22,6 +23,7 @@ export function presentReviewSession(session: IReviewedSession): Record<string, 
     notes: session.notes,
     reviewStatus: session.reviewStatus,
     spot: session.spot,
+    photos: session.photoIds.map((id) => ({ id, url: photoUrl(id) })),
   };
 }
 

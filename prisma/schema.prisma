@@ -248,6 +248,7 @@ model SurfSession {
   reviewStatus         SessionReviewStatus    @map("review_status")
   healthReminderSentAt DateTime?              @map("health_reminder_sent_at") @db.Timestamptz(3)
   healthFollowUp       HealthFollowUp?
+  photos               SessionPhoto[]
   createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -400,4 +401,23 @@ model ModeratorRegion {
 
   @@id([userId, countryCode, adminAreaCode])
   @@map("moderator_regions")
+}
+
+// Task 015 (ADR 0010): pollution photos in Postgres (bytea), compressed by the browser, metadata stripped by the
+// API. At most 3 per surf session (use case); a global byte budget (PHOTO_STORAGE_BUDGET_MB) caps the table.
+// Lists never select `data`.
+model SessionPhoto {
+  id            String      @id @db.Uuid
+  surfSessionId String      @map("surf_session_id") @db.Uuid
+  surfSession   SurfSession @relation(fields: [surfSessionId], references: [id], onDelete: Cascade)
+  data          Bytes
+  mimeType      String      @map("mime_type") @db.VarChar(20)
+  width         Int
+  height        Int
+  bytes         Int
+  sha256        String      @db.Char(64)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([surfSessionId, createdAt])
+  @@map("session_photos")
 }

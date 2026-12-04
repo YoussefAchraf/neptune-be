@@ -39,6 +39,8 @@ export interface IReviewedSession {
   notes: string | null;
   reviewStatus: ReviewStatus;
   spot: { id: string; name: string; city: string; countryCode: string; adminAreaCode: string };
+  /** Pollution photos of the report (task 015), oldest first. */
+  photoIds: string[];
 }
 
 export type SpotDecision = 'verified' | 'rejected';

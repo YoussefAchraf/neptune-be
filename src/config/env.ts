@@ -60,6 +60,8 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
   STRIPE_PRICE_PRO: z.string().startsWith('price_').optional(),
   STRIPE_PRICE_ENTERPRISE: z.string().startsWith('price_').optional(),
+  // Pollution photos (task 015, ADR 0010): total bytes of session_photos may not exceed this budget (Neon free).
+  PHOTO_STORAGE_BUDGET_MB: z.coerce.number().int().min(1).max(10000).default(150),
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
 
@@ -85,6 +87,8 @@ export interface IAppConfig {
   readonly forecast: { readonly weatherBaseUrl: string; readonly marineBaseUrl: string };
   readonly trustProxy: boolean | number;
   readonly features: { readonly health: boolean };
+  /** Photo storage budget in bytes (ADR 0010). */
+  readonly photoBudgetBytes: number;
   /** null = the daily jobs route refuses every call. */
   readonly jobsToken: string | null;
   /** null = no API key: the assistant is switched off. */
@@ -133,6 +137,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     }),
     trustProxy: env.TRUST_PROXY,
     features: Object.freeze({ health: env.HEALTH_FEATURES_ENABLED }),
+    photoBudgetBytes: env.PHOTO_STORAGE_BUDGET_MB * 1024 * 1024,
     jobsToken: env.JOBS_TOKEN ?? null,
     assistant: env.ASSISTANT_API_KEY
       ? Object.freeze({ apiKey: env.ASSISTANT_API_KEY, model: env.ASSISTANT_MODEL, baseUrl: env.ASSISTANT_BASE_URL.replace(/\/+$/, '') })

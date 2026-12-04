@@ -14,6 +14,6 @@ import { ListSessionsUseCase } from '../use-cases/surf-sessions/queries/ListSess
 export const createSurfSessionModule: FeatureModuleFactory = ({ repositories, clock, ids, accessTokens }) => {
   const { surfSessions, spotForecasts, spotReads } = repositories;
   const controller = new SurfSessionController(new CreateSessionUseCase(surfSessions, spotReads, spotForecasts, ids, clock),
-    new ListSessionsUseCase(surfSessions), new GetSessionUseCase(surfSessions), new UpdateSessionUseCase(surfSessions, spotReads, clock));
+    new ListSessionsUseCase(surfSessions), new GetSessionUseCase(surfSessions), new UpdateSessionUseCase(surfSessions, spotReads, clock, repositories.photos));
   return { name: 'surf-sessions', basePath: '/surf-sessions', router: surfSessionRoutes(controller, authenticate({ accessTokens })) };
 };

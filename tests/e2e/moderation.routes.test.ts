@@ -71,14 +71,14 @@ it('queues flagged reports by region, without user identity, and validates each 
   const report = (id: string, adminAreaCode: string, countryCode = 'FR'): IReviewedSession => ({
     id, startedAt: clock.now(), endedAt: clock.now(), createdAt: new Date(clock.now().getTime() + Number(id.slice(-1)) * 1000),
     pollutionLevel: 'high', pollutionTypes: ['chemical'], notes: 'oily film', reviewStatus: 'unreviewed',
-    spot: { id: '00000000-0000-4000-8000-00000000e001', name: 'Spot', city: 'City', countryCode, adminAreaCode },
+    spot: { id: '00000000-0000-4000-8000-00000000e001', name: 'Spot', city: 'City', countryCode, adminAreaCode }, photoIds: [],
   });
   moderation.sessions.push(report('00000000-0000-4000-8000-0000000f0001', '64'), report('00000000-0000-4000-8000-0000000f0002', '40'),
     report('00000000-0000-4000-8000-0000000f0003', '20', 'ES'));
 
   const first = await http.get('/v1/moderation/surf-sessions').query({ limit: 1 }).set('Cookie', basque).expect(200);
   expect(first.body.items.map((item: { id: string }) => item.id)).toEqual(['00000000-0000-4000-8000-0000000f0001']);
-  expect(Object.keys(first.body.items[0]).sort()).toEqual(['createdAt', 'endedAt', 'id', 'notes', 'pollutionLevel', 'pollutionTypes', 'reviewStatus', 'spot', 'startedAt']);
+  expect(Object.keys(first.body.items[0]).sort()).toEqual(['createdAt', 'endedAt', 'id', 'notes', 'photos', 'pollutionLevel', 'pollutionTypes', 'reviewStatus', 'spot', 'startedAt']);
   const second = await http.get('/v1/moderation/surf-sessions').query({ limit: 1, cursor: first.body.nextCursor }).set('Cookie', basque).expect(200);
   expect(second.body.items.map((item: { id: string }) => item.id)).toEqual(['00000000-0000-4000-8000-0000000f0002']);
   expect(second.body.nextCursor).toBeNull();

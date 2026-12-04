@@ -49,6 +49,11 @@ export class SurfSession {
     return new SurfSession({ ...this.record, ...content, ...SurfSession.validate(content, now), updatedAt: now });
   }
 
+  /** A session with a pollution photo is reviewed even when its levels alone would not flag it (task 015). */
+  withPhotos(photoCount: number): SurfSession {
+    return photoCount > 0 && this.record.reviewStatus === 'not_flagged' ? new SurfSession({ ...this.record, reviewStatus: 'unreviewed' }) : this;
+  }
+
   private static validate(content: SessionContent, now: Date): { durationMinutes: number; reviewStatus: ReviewStatus } {
     const fields: Record<string, string> = {};
     const start = content.startedAt.getTime();

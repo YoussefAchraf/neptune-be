@@ -1,8 +1,8 @@
 ---
 feature: assistant
 title: In-app assistant
-status: in-progress
-since: unreleased
+status: released
+since: 0.4.0
 task: 020
 summary: Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails.
 endpoints: GET /v1/assistant, POST /v1/assistant/chat

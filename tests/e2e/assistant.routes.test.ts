@@ -28,7 +28,7 @@ function fixture(model: ScriptedModel | null) {
   const { app, deps, clock } = buildTestApp(model ? { assistantModel: model } : {});
   const spot: Spot = { id: spotId, name: 'Hossegor', city: 'Hossegor', countryCode: 'FR', adminAreaCode: '40', lat: 43.66, lng: -1.44,
     timezone: 'Europe/Paris', seabed: 'sand', breakType: 'beach', status: 'verified', submittedBy: null, verifiedBy: null, createdAt: clock.now(), updatedAt: clock.now() };
-  jest.spyOn(deps.repositories.spotReads, 'listVerified').mockResolvedValue([spot]);
+  const listVerified = jest.spyOn(deps.repositories.spotReads, 'listVerified').mockImplementation(async () => [spot]);
   jest.spyOn(deps.repositories.spotReads, 'findVerifiedById').mockImplementation(async (id) => (id === spotId ? spot : null));
   const session = SurfSession.create('00000000-0000-4000-8000-000000000101', 'owner', {
     spotId, startedAt: new Date('2025-12-30T09:00:00Z'), endedAt: new Date('2025-12-30T10:30:00Z'), swimmersCount: null, watermenCount: 12,
@@ -36,7 +36,7 @@ function fixture(model: ScriptedModel | null) {
     pollutionLevel: 'low', pollutionTypes: ['debris'], notes: null }, null, clock.now());
   const listOwned = jest.spyOn(deps.repositories.surfSessions, 'listOwned').mockImplementation(async (userId) => (userId === 'owner' ? [session] : []));
   const token = deps.accessTokens.sign({ userId: 'owner', platformRole: 'waterman' });
-  return { http: request(app), listOwned, signedIn: [`accessToken=${token}`, 'csrfToken=t'] };
+  return { http: request(app), listOwned, listVerified, signedIn: [`accessToken=${token}`, 'csrfToken=t'] };
 }
 
 const ask = (text: string, language = 'en') => ({ messages: [{ role: 'user', text }], language });
@@ -74,6 +74,15 @@ it("gives signed-in callers their own sessions only when the CSRF header matches
   expect(crossSite.body.signedIn).toBe(false);
   // A session whose access token expired: 401 so the client refreshes.
   await http.post(`${path}/chat`).set('Cookie', ['csrfToken=t']).set('X-CSRF-Token', 't').send(ask('My sessions?')).expect(401);
+});
+
+it('finds a spot by a word inside its city when the prefix search finds nothing', async () => {
+  const model = new ScriptedModel([{ name: 'search_spots', args: { query: 'hossegor' } }]);
+  const { http, listVerified } = fixture(model);
+  const spot = (await listVerified.getMockImplementation()?.({ query: '' }, 1))?.[0];
+  listVerified.mockImplementation(async (filter) => ('query' in filter ? [] : [{ ...spot!, name: 'La Graviere', city: 'Soorts-Hossegor' }]));
+  await http.post(`${path}/chat`).send(ask('Hossegor?')).expect(200);
+  expect(model.results[0]).toMatchObject({ count: 1, spots: [{ name: 'La Graviere', city: 'Soorts-Hossegor' }] });
 });
 
 it('refuses off-topic and injection messages without calling the model', async () => {

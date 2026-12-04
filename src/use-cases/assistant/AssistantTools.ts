@@ -28,7 +28,7 @@ export interface IAssistantLink {
 const PUBLIC_TOOLS: IAssistantTool[] = [
   {
     name: 'search_spots',
-    description: 'Find Neptune surf spots whose name or city starts with the given text. Use it to resolve a spot the user names.',
+    description: 'Find Neptune surf spots by name or city (accents and case ignored). Use it to resolve a spot the user names.',
     parameters: { type: 'object', properties: { query: { type: 'string', description: 'Spot name or city, at least 2 characters, e.g. "Hossegor"' } }, required: ['query'] },
   },
   {
@@ -77,6 +77,9 @@ function localParts(iso: Date | string, timeZone: string): { date: string; time:
   const get = (type: string): string => parts.find((part) => part.type === type)?.value ?? '';
   return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
 }
+
+/** Lowercase without accents, for forgiving name matching. */
+const normalize = (value: string): string => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const round1 = (value: number | null): number | null => (value === null ? null : Math.round(value * 10) / 10);
 
@@ -155,7 +158,14 @@ export function createAssistantTools(deps: IAssistantToolDeps): IAssistantTools 
 
   async function searchSpots(args: Record<string, unknown>): Promise<unknown> {
     const { query } = searchArgs.parse(args);
-    const found = await spots.listVerified({ query }, 10);
+    let found = await spots.listVerified({ query }, 10);
+    if (found.length === 0) {
+      // The catalog search matches prefixes; people say "Hossegor" for a spot in "Soorts-Hossegor".
+      const needle = normalize(query);
+      found = (await spots.listVerified({ bounds: WORLD }, 300))
+        .filter((spot) => normalize(spot.name).includes(needle) || normalize(spot.city).includes(needle))
+        .slice(0, 10);
+    }
     remember(found);
     return { count: found.length, spots: found.map(spotView) };
   }

@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
+
 ### Added
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
   /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, public GET /v1/features, all behind
@@ -18,6 +21,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   roles and invites under /v1/orgs/{orgSlug} (unknown slug and non-member -> same 404), POST
   /v1/org-invites/accept, invite emails (EN / FR), seat limits per plan (new code SEAT_LIMIT_REACHED), whoami and
   login return the membership, and forced row level security on tenant tables (withTenant / withRlsBypass).
+- Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,
+  pollution,health} over the organization regions (health months under 5 reports suppressed) and anonymized
+  exports surf-sessions.csv / .geojson audited with the organization; index surf_sessions(started_at);
+  `npm run db:seed-load` (dev load data).
 
 ## [0.4.0] - 2026-12-04
 

@@ -1608,6 +1608,758 @@
           }
         }
       }
+    },
+    "/orgs/{orgSlug}/analytics/summary": {
+      "get": {
+        "operationId": "getAnalyticsSummary",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions, exposure, active spots, contributors, average crowd",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/spots": {
+      "get": {
+        "operationId": "getAnalyticsSpots",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Per-spot aggregates with coordinates (map), most active first, max 500",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/exposure-by-month": {
+      "get": {
+        "operationId": "getAnalyticsExposureByMonth",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions and exposure minutes per UTC month",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/products": {
+      "get": {
+        "operationId": "getAnalyticsProducts",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions per product used that day",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/pollution": {
+      "get": {
+        "operationId": "getAnalyticsPollution",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions per visible pollution level and type",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollutionAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/health": {
+      "get": {
+        "operationId": "getAnalyticsHealth",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Health check-ins per month (aggregates only)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to). A month with fewer than minGroupSize (5) reports is suppressed: no counts, excluded from totals.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/exports/surf-sessions.csv": {
+      "get": {
+        "operationId": "exportOrganizationSessionsCsv",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Anonymized sessions as CSV (same columns as the platform export)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to). Random pseudonym per user per export, times rounded down to the hour, no health data; audited with the organization.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV stream",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/exports/surf-sessions.geojson": {
+      "get": {
+        "operationId": "exportOrganizationSessionsGeojson",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Anonymized sessions as a GeoJSON FeatureCollection (points at the spots)",
+        "description": "Same rows and properties as the CSV; geometry = the spot coordinates [lng, lat].",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoJSON stream",
+            "content": {
+              "application/geo+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2668,6 +3420,337 @@
             "type": "string",
             "minLength": 43,
             "maxLength": 43
+          }
+        }
+      },
+      "AnalyticsSummaryEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sessions",
+              "exposureMinutes",
+              "activeSpots",
+              "contributors",
+              "averages"
+            ],
+            "properties": {
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exposureMinutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "activeSpots": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "contributors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "averages": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "swimmers",
+                  "watermen",
+                  "fishingBoats",
+                  "leisureBoats",
+                  "sailingBoats"
+                ],
+                "properties": {
+                  "swimmers": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "watermen": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "fishingBoats": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "leisureBoats": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "sailingBoats": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotAggregate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spotId",
+          "name",
+          "city",
+          "countryCode",
+          "adminAreaCode",
+          "lat",
+          "lng",
+          "sessions",
+          "exposureMinutes",
+          "pollutedSessions"
+        ],
+        "properties": {
+          "spotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "adminAreaCode": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pollutedSessions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SpotAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotAggregate"
+            }
+          }
+        }
+      },
+      "MonthAggregate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "sessions",
+          "exposureMinutes"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "MonthAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthAggregate"
+            }
+          }
+        }
+      },
+      "KeyCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "sessions"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KeyCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          }
+        }
+      },
+      "PollutionAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "levels",
+          "types"
+        ],
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          }
+        }
+      },
+      "HealthCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reports",
+          "otitis",
+          "gastroenteritis",
+          "skinIrritation",
+          "none"
+        ],
+        "properties": {
+          "reports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "otitis": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gastroenteritis": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skinIrritation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "none": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "HealthBucket": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "month"
+                ],
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "$ref": "#/components/schemas/HealthCounts"
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "month",
+              "suppressed"
+            ],
+            "properties": {
+              "month": {
+                "type": "string"
+              },
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "HealthAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minGroupSize",
+          "totals",
+          "buckets"
+        ],
+        "properties": {
+          "minGroupSize": {
+            "type": "integer",
+            "enum": [
+              5
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/HealthCounts"
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthBucket"
+            }
           }
         }
       }

@@ -6,6 +6,7 @@
  *          check only fails on real changes.
  */
 import { accountParameters, accountPaths, accountResponses, accountSchemas } from './accountDocs';
+import { analyticsPaths, analyticsSchemas } from './analyticsDocs';
 import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
 import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
@@ -38,6 +39,7 @@ export const swaggerSpec = {
     ...assistantPaths,
     ...healthPaths,
     ...organizationPaths,
+    ...analyticsPaths,
   },
   components: {
     schemas: {
@@ -55,6 +57,7 @@ export const swaggerSpec = {
       ...assistantSchemas,
       ...healthSchemas,
       ...organizationSchemas,
+      ...analyticsSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

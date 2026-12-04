@@ -11,6 +11,7 @@
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
+import type { IAnalyticsRepository } from '../domain/interfaces/IAnalyticsRepository';
 import type { IAssistantModel } from '../domain/interfaces/IAssistantModel';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IDailyJobsRepository } from '../domain/interfaces/IDailyJobsRepository';
@@ -36,6 +37,7 @@ import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
 
 export interface IRepositories {
+  analytics: IAnalyticsRepository;
   organizations: IOrganizationRepository;
   healthFollowUps: IHealthFollowUpRepository;
   dailyJobs: IDailyJobsRepository;

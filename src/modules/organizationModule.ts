@@ -1,12 +1,17 @@
 /**
  * LAYER    modules (composition root)
- * ROLE     Organizations (task 010): three routers sharing one controller - super admin, organization, invitee.
+ * ROLE     Organizations (task 010): super admin, organization and invitee routers; organization analytics and
+ *          exports (task 011) under the same /orgs base path.
  */
 import type { FeatureModuleFactory, ISharedDependencies } from './types';
+import { AnalyticsController } from '../interface/controllers/AnalyticsController';
 import { OrganizationController } from '../interface/controllers/OrganizationController';
 import { authenticate } from '../interface/middlewares/authenticateMiddleware';
 import { resolveOrganization } from '../interface/middlewares/organizationAccessMiddleware';
+import { analyticsRoutes } from '../interface/routes/analyticsRoutes';
 import { adminOrganizationRoutes, orgInviteRoutes, orgRoutes } from '../interface/routes/organizationRoutes';
+import { ExportOrganizationSessionsUseCase } from '../use-cases/analytics/queries/ExportOrganizationSessionsUseCase';
+import { GetOrganizationAnalyticsUseCase } from '../use-cases/analytics/queries/GetOrganizationAnalyticsUseCase';
 import { AcceptInviteUseCase } from '../use-cases/organizations/commands/AcceptInviteUseCase';
 import { ChangeMemberRoleUseCase } from '../use-cases/organizations/commands/ChangeMemberRoleUseCase';
 import { CreateOrganizationUseCase } from '../use-cases/organizations/commands/CreateOrganizationUseCase';
@@ -57,3 +62,16 @@ export const createOrgInvitesModule: FeatureModuleFactory = (deps) => ({
   basePath: '/org-invites',
   router: orgInviteRoutes(controllerFor(deps), authenticate({ accessTokens: deps.accessTokens })),
 });
+
+export const createOrgAnalyticsModule: FeatureModuleFactory = (deps) => {
+  const { analytics, exports, organizations } = deps.repositories;
+  return {
+    name: 'org-analytics',
+    basePath: '/orgs',
+    router: analyticsRoutes(
+      new AnalyticsController(new GetOrganizationAnalyticsUseCase(analytics, organizations), new ExportOrganizationSessionsUseCase(exports, organizations, deps.ids)),
+      authenticate({ accessTokens: deps.accessTokens }),
+      resolveOrganization(new ResolveOrganizationAccessUseCase(organizations, deps.logger)),
+    ),
+  };
+};

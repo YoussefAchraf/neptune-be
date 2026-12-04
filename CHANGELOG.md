@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Advocacy report (023): GET /v1/orgs/{orgSlug}/analytics/advocacy?year= - exposure, contributors, pollution
+  and suppressed-safe health inside vs outside the bathing season, top off-season spots (analytics.yaml 1.1.0).
 - Off-season impact (022): the logbook summary adds offSeasonSessions / offSeasonMinutes (outside the June-
   September bathing season, domain/constants/bathingSeason.ts; surf-sessions.yaml 1.2.0).
 - Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous

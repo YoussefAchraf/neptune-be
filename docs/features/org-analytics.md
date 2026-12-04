@@ -3,9 +3,9 @@ feature: org-analytics
 title: Organization analytics and exports
 status: in-progress
 since: -
-task: 011
+task: 011, 023
 summary: Organizations see anonymized aggregates of the sessions in their regions (activity, exposure, spots map, products, pollution, health groups of 5+) and download CSV / GeoJSON exports.
-endpoints: GET /v1/orgs/{orgSlug}/analytics/summary, GET /v1/orgs/{orgSlug}/analytics/spots, GET /v1/orgs/{orgSlug}/analytics/exposure-by-month, GET /v1/orgs/{orgSlug}/analytics/products, GET /v1/orgs/{orgSlug}/analytics/pollution, GET /v1/orgs/{orgSlug}/analytics/health, GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv, GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson
+endpoints: GET /v1/orgs/{orgSlug}/analytics/summary, GET /v1/orgs/{orgSlug}/analytics/spots, GET /v1/orgs/{orgSlug}/analytics/exposure-by-month, GET /v1/orgs/{orgSlug}/analytics/products, GET /v1/orgs/{orgSlug}/analytics/pollution, GET /v1/orgs/{orgSlug}/analytics/health, GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv, GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson, GET /v1/orgs/{orgSlug}/analytics/advocacy
 ---
 
 # Organization analytics and exports
@@ -52,3 +52,20 @@ Measured on the dev database with `npm run db:seed-load -- --sessions 150000` (2
 e2e `tests/e2e/org-analytics.routes.test.ts` (404 on every route for non-members, regions passed, range rules,
 health suppression, CSV / GeoJSON anonymization and audit); integration `tests/integration/PgAnalyticsRepository.test.ts`
 (every aggregate, region variants, spot filter, export batch, tenant audit).
+
+## Advocacy report (task 023)
+
+`GET /orgs/{orgSlug}/analytics/advocacy?year=YYYY` (`GetAdvocacyReportUseCase`) is the year-round evidence
+Surfrider brings to its EU advocacy: summer-only bathing-water monitoring misses the off-season.
+
+- Same visibility as the dashboard (membership 404, regions, 402 when a paid subscription is canceled).
+- The year is split at the bathing season - UTC months June to September (`src/domain/constants/bathingSeason.ts`,
+  a Europe-wide approximation of the national seasons under Directive 2006/7/EC): sessions, exposure minutes,
+  distinct contributors, pollution reports and types per half, the off-season shares, 12 months, and the five
+  spots with the most off-season sessions.
+- Pollution reports exclude moderator-rejected sessions.
+- Health per half sums only months with at least 5 reports (the dashboard rule, so nothing can be subtracted
+  from the dashboard to reveal a suppressed month), and a half below 5 is suppressed as a whole.
+- Repository: `seasonMonths`, `contributorsBySeason`, `topOffSeasonSpots` in `PgAnalyticsRepository`.
+- Tests: e2e `tests/e2e/org-analytics.routes.test.ts` (advocacy block), integration
+  `tests/integration/PgAnalyticsRepository.test.ts` (season split, rejected excluded, regions).

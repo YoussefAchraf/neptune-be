@@ -99,3 +99,45 @@ it('exports CSV and GeoJSON without identifiers, audited with the organization',
   expect(batch.mock.calls[0]?.[0]).toEqual({ from: new Date(range.from), to: new Date(range.to), spotId: null, regions: [{ countryCode: 'FR', adminAreaCode: '64' }] });
   expect(audit).toHaveBeenCalledWith(expect.objectContaining({ userId: BOB, organizationId: '00000000-0000-4000-8000-00000000b001', format: 'geojson', rowCount: 2 }));
 });
+
+describe('advocacy report (task 023)', () => {
+  it('splits the year by bathing season, suppresses small health halves and keeps the same 404 / 422 rules', async () => {
+    const { http, alice, bob, deps } = await fixture();
+    const analytics = deps.repositories.analytics;
+    jest.spyOn(analytics, 'seasonMonths').mockResolvedValue([
+      { month: '2025-01', sessions: 4, exposureMinutes: 240, pollutionReports: 2, debris: 1, chemical: 1, bacteriological: 0 },
+      { month: '2025-07', sessions: 6, exposureMinutes: 360, pollutionReports: 1, debris: 1, chemical: 0, bacteriological: 0 },
+      { month: '2025-11', sessions: 2, exposureMinutes: 120, pollutionReports: 1, debris: 0, chemical: 0, bacteriological: 1 },
+    ]);
+    jest.spyOn(analytics, 'contributorsBySeason').mockResolvedValue({ inSeason: 3, offSeason: 2 });
+    const spots = jest.spyOn(analytics, 'topOffSeasonSpots').mockResolvedValue([{ name: 'Mundaka', city: 'Mundaka', countryCode: 'ES', sessions: 4, exposureMinutes: 240, pollutionReports: 2 }]);
+    jest.spyOn(analytics, 'healthByMonth').mockResolvedValue([
+      { month: '2025-01', reports: 6, otitis: 2, gastroenteritis: 1, skinIrritation: 0, none: 3 },
+      { month: '2025-02', reports: 3, otitis: 3, gastroenteritis: 0, skinIrritation: 0, none: 0 },
+      { month: '2025-08', reports: 4, otitis: 1, gastroenteritis: 0, skinIrritation: 0, none: 3 },
+    ]);
+    const response = await http.get('/v1/orgs/surfrider/analytics/advocacy').query({ year: 2025 }).set('Cookie', alice).expect(200);
+    const report = response.body.report;
+    expect(report).toMatchObject({
+      year: 2025, organization: { name: 'Surfrider', slug: 'surfrider' }, regions: null, bathingSeason: { firstMonth: 6, lastMonth: 9 }, minGroupSize: 5,
+      inSeason: { sessions: 6, exposureMinutes: 360, contributors: 3, pollutionReports: 1, types: { debris: 1, chemical: 0, bacteriological: 0 } },
+      offSeason: { sessions: 6, exposureMinutes: 360, contributors: 2, pollutionReports: 3, types: { debris: 1, chemical: 1, bacteriological: 1 } },
+      offSeasonShare: { sessions: 0.5, exposure: 0.5, pollutionReports: 0.75 },
+      topOffSeasonSpots: [{ name: 'Mundaka', sessions: 4 }],
+      health: { inSeason: { suppressed: true }, offSeason: { suppressed: false, reports: 6, otitis: 2, gastroenteritis: 1, skinIrritation: 0, none: 3 } },
+    });
+    expect(report.months).toHaveLength(12);
+    expect(report.months[6]).toEqual({ month: '2025-07', inSeason: true, sessions: 6, exposureMinutes: 360, pollutionReports: 1 });
+    expect(report.months[1]).toEqual({ month: '2025-02', inSeason: false, sessions: 0, exposureMinutes: 0, pollutionReports: 0 });
+    expect(JSON.stringify(report)).not.toMatch(/"otitis":3|"reports":4/);
+    expect(spots).toHaveBeenCalledWith({ from: new Date('2025-01-01T00:00:00Z'), to: new Date('2026-01-01T00:00:00Z'), spotId: null, regions: null }, 5);
+
+    await http.get('/v1/orgs/basque-lab/analytics/advocacy').query({ year: 2025 }).set('Cookie', bob).expect(200);
+    expect(spots).toHaveBeenLastCalledWith(expect.objectContaining({ regions: [{ countryCode: 'FR', adminAreaCode: '64' }] }), 5);
+    await http.get('/v1/orgs/surfrider/analytics/advocacy').query({ year: 2025 }).set('Cookie', bob).expect(404);
+    await http.get('/v1/orgs/surfrider/analytics/advocacy').query({ year: 2099 }).set('Cookie', alice).expect(422);
+    await http.get('/v1/orgs/surfrider/analytics/advocacy').query({ year: 2019 }).set('Cookie', alice).expect(422);
+    await http.get('/v1/orgs/surfrider/analytics/advocacy').set('Cookie', alice).expect(422);
+    await http.get('/v1/orgs/surfrider/analytics/advocacy').query({ year: 2025 }).expect(401);
+  });
+});

@@ -11,6 +11,7 @@ import { resolveOrganization } from '../interface/middlewares/organizationAccess
 import { analyticsRoutes } from '../interface/routes/analyticsRoutes';
 import { adminOrganizationRoutes, orgInviteRoutes, orgRoutes } from '../interface/routes/organizationRoutes';
 import { ExportOrganizationSessionsUseCase } from '../use-cases/analytics/queries/ExportOrganizationSessionsUseCase';
+import { GetAdvocacyReportUseCase } from '../use-cases/analytics/queries/GetAdvocacyReportUseCase';
 import { GetOrganizationAnalyticsUseCase } from '../use-cases/analytics/queries/GetOrganizationAnalyticsUseCase';
 import { AcceptInviteUseCase } from '../use-cases/organizations/commands/AcceptInviteUseCase';
 import { ChangeMemberRoleUseCase } from '../use-cases/organizations/commands/ChangeMemberRoleUseCase';
@@ -69,7 +70,8 @@ export const createOrgAnalyticsModule: FeatureModuleFactory = (deps) => {
     name: 'org-analytics',
     basePath: '/orgs',
     router: analyticsRoutes(
-      new AnalyticsController(new GetOrganizationAnalyticsUseCase(analytics, organizations), new ExportOrganizationSessionsUseCase(exports, organizations, deps.ids)),
+      new AnalyticsController(new GetOrganizationAnalyticsUseCase(analytics, organizations), new ExportOrganizationSessionsUseCase(exports, organizations, deps.ids),
+        new GetAdvocacyReportUseCase(analytics, organizations, deps.clock)),
       authenticate({ accessTokens: deps.accessTokens }),
       resolveOrganization(new ResolveOrganizationAccessUseCase(organizations, deps.logger)),
     ),

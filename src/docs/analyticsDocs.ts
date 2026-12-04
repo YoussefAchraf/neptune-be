@@ -1,7 +1,7 @@
 /**
  * LAYER    docs
- * ROLE     OpenAPI fragment of the organization analytics and exports (task 011, contracts/openapi/analytics.yaml
- *          1.0.0). Merged by swaggerDefinition.ts.
+ * ROLE     OpenAPI fragment of the organization analytics and exports (tasks 011, 023, contracts/openapi/
+ *          analytics.yaml 1.1.0). Merged by swaggerDefinition.ts.
  * RULES    Must describe exactly what analyticsRoutes + AnalyticsController + the use cases return.
  */
 const json = (ref: string): Record<string, { schema: { $ref: string } }> => ({ 'application/json': { schema: { $ref: `#/components/schemas/${ref}` } } });
@@ -33,6 +33,17 @@ export const analyticsPaths = {
   '/orgs/{orgSlug}/analytics/pollution': section('getAnalyticsPollution', 'Sessions per visible pollution level and type', 'PollutionAggregates', visibility),
   '/orgs/{orgSlug}/analytics/health': section('getAnalyticsHealth', 'Health check-ins per month (aggregates only)',
     'HealthAggregates', `${visibility} A month with fewer than minGroupSize (5) reports is suppressed: no counts, excluded from totals.`),
+  '/orgs/{orgSlug}/analytics/advocacy': {
+    get: {
+      operationId: 'getAdvocacyReport', tags: ['analytics'], summary: 'Year-round advocacy report: inside vs outside the bathing season (task 023)',
+      description: `${visibility.replace('started in [from, to)', 'started in the UTC calendar year')} Bathing season = UTC months June to September (a Europe-wide approximation of the national seasons, Directive 2006/7/EC). Pollution reports exclude moderator-rejected sessions. Health halves sum only months with at least 5 reports and are suppressed below 5.`,
+      parameters: [
+        { name: 'orgSlug', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'year', in: 'query', required: true, description: 'UTC calendar year, 2020 to the current year', schema: { type: 'integer', minimum: 2020 } },
+      ],
+      responses: { '200': { description: 'The report', content: json('AdvocacyReportEnvelope') }, ...common, '422': err('Missing year, before 2020 or in the future, or an unknown parameter (VALIDATION_FAILED)') },
+    },
+  },
   '/orgs/{orgSlug}/exports/surf-sessions.csv': {
     get: {
       operationId: 'exportOrganizationSessionsCsv', tags: ['analytics'], summary: 'Anonymized sessions as CSV (same columns as the platform export)',
@@ -81,4 +92,27 @@ export const analyticsSchemas = {
     ],
   },
   HealthAggregates: object({ minGroupSize: { type: 'integer', enum: [5] }, totals: { $ref: '#/components/schemas/HealthCounts' }, buckets: { type: 'array', items: { $ref: '#/components/schemas/HealthBucket' } } }),
+  SeasonHalf: object({ sessions: int, exposureMinutes: int, contributors: int, pollutionReports: int, types: object({ debris: int, chemical: int, bacteriological: int }) }),
+  HealthHalf: {
+    oneOf: [
+      object({ suppressed: { type: 'boolean', enum: [true] } }),
+      object({ suppressed: { type: 'boolean', enum: [false] }, reports: int, otitis: int, gastroenteritis: int, skinIrritation: int, none: int }),
+    ],
+  },
+  AdvocacyReportEnvelope: object({
+    report: object({
+      year: { type: 'integer' },
+      organization: object({ name: { type: 'string' }, slug: { type: 'string' } }),
+      regions: { type: 'array', nullable: true, items: object({ countryCode: { type: 'string' }, adminAreaCode: { type: 'string' } }) },
+      bathingSeason: object({ firstMonth: { type: 'integer', enum: [6] }, lastMonth: { type: 'integer', enum: [9] } }),
+      minGroupSize: { type: 'integer', enum: [5] },
+      inSeason: { $ref: '#/components/schemas/SeasonHalf' },
+      offSeason: { $ref: '#/components/schemas/SeasonHalf' },
+      offSeasonShare: object({ sessions: { type: 'number', nullable: true }, exposure: { type: 'number', nullable: true }, pollutionReports: { type: 'number', nullable: true } }),
+      months: { type: 'array', minItems: 12, maxItems: 12, items: object({ month: { type: 'string' }, inSeason: { type: 'boolean' }, sessions: int, exposureMinutes: int, pollutionReports: int }) },
+      topOffSeasonSpots: { type: 'array', maxItems: 5, items: object({ name: { type: 'string' }, city: { type: 'string' }, countryCode: { type: 'string' }, sessions: int, exposureMinutes: int, pollutionReports: int }) },
+      health: object({ inSeason: { $ref: '#/components/schemas/HealthHalf' }, offSeason: { $ref: '#/components/schemas/HealthHalf' } }),
+      generatedAt: { type: 'string', format: 'date-time' },
+    }),
+  }),
 };

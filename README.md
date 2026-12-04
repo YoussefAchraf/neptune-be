@@ -59,6 +59,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Organization billing](docs/features/billing.md) | in-progress | - | Organization admins subscribe to the pro or enterprise plan through Stripe Checkout, manage it in the Stripe portal; webhooks mirror plan and status; a fake gateway makes the flow clickable without keys. | `GET /v1/orgs/{orgSlug}/billing`<br>`POST /v1/orgs/{orgSlug}/billing/checkout-session`<br>`POST /v1/orgs/{orgSlug}/billing/portal-session`<br>`POST /v1/webhooks/stripe` |
 | [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
 | [Personal data export and account deletion](docs/features/gdpr.md) | in-progress | - | Users download everything Neptune holds about them as JSON and delete their account; sign-in stops at once and a daily job erases the person 30 days later while sessions stay as anonymous statistics. | `GET /v1/account/export`<br>`POST /v1/account/deletion` |
+| [Spot submissions and moderation](docs/features/moderation.md) | in-progress | - | Signed-in users suggest spots (pending until approved); moderators of a region approve spots and validate or reject flagged pollution reports, without seeing who reported them; super admins assign moderators to regions. | `POST /v1/spots`<br>`GET /v1/spots/submissions`<br>`GET /v1/moderation/scope`<br>`GET /v1/moderation/spots`<br>`POST /v1/moderation/spots/{id}/approve`<br>`POST /v1/moderation/spots/{id}/reject`<br>`GET /v1/moderation/surf-sessions`<br>`POST /v1/moderation/surf-sessions/{id}/validate`<br>`POST /v1/moderation/surf-sessions/{id}/reject`<br>`GET /v1/admin/moderators`<br>`POST /v1/admin/moderators`<br>`PUT /v1/admin/moderators/{userId}/regions` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -82,6 +83,9 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | POST | `/v1/account/password-reset` | Send a password reset link | public | `requestPasswordReset` |
 | POST | `/v1/account/password-reset/confirm` | Set a new password with a reset token | public | `confirmPasswordReset` |
 | POST | `/v1/account/register` | Create an account and send the verification email | public | `register` |
+| GET | `/v1/admin/moderators` | Every moderator and their regions (super admin) | public | `listModerators` |
+| POST | `/v1/admin/moderators` | Make a user a moderator of regions, by email (super admin) | public | `createModerator` |
+| PUT | `/v1/admin/moderators/{userId}/regions` | Replace a moderator's regions (super admin) | public | `setModeratorRegions` |
 | GET | `/v1/admin/organizations` | Every organization with regions and seats (super admin) | public | `listOrganizations` |
 | POST | `/v1/admin/organizations` | Create an organization (super admin) | public | `createOrganization` |
 | PUT | `/v1/admin/organizations/{slug}/regions` | Replace the regions of an organization (super admin) | public | `setOrganizationRegions` |
@@ -95,6 +99,13 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | PUT | `/v1/health-follow-ups/{surfSessionId}` | Report how I felt after one of my sessions (one report per session, replaced on repeat) | public | `submitFollowUp` |
 | GET | `/v1/health-follow-ups/pending` | My sessions ended 12 h - 7 days ago without a check-in | public | `listPendingFollowUps` |
 | POST | `/v1/internal/jobs/daily` | Run the daily jobs (scheduler only) | jobsToken | `runDailyJobs` |
+| GET | `/v1/moderation/scope` | The regions the caller moderates | public | `getModerationScope` |
+| GET | `/v1/moderation/spots` | Spot queue of the caller's regions (oldest first) | public | `listModerationSpots` |
+| POST | `/v1/moderation/spots/{id}/approve` | Approve a pending spot (it appears on the map) | public | `approveSpot` |
+| POST | `/v1/moderation/spots/{id}/reject` | Reject a pending spot | public | `rejectSpot` |
+| GET | `/v1/moderation/surf-sessions` | Flagged pollution reports of the caller's regions (oldest first) | public | `listModerationSurfSessions` |
+| POST | `/v1/moderation/surf-sessions/{id}/reject` | Reject a flagged pollution report | public | `rejectSurfSession` |
+| POST | `/v1/moderation/surf-sessions/{id}/validate` | Validate a flagged pollution report | public | `validateSurfSession` |
 | POST | `/v1/org-invites/accept` | Join the organization of an invite (signed-in invitee) | public | `acceptOrganizationInvite` |
 | GET | `/v1/orgs/{orgSlug}` | The organization shell: plan, status, regions, seats, my role | public | `getOrganization` |
 | GET | `/v1/orgs/{orgSlug}/analytics/exposure-by-month` | Sessions and exposure minutes per UTC month | public | `getAnalyticsExposureByMonth` |
@@ -113,6 +124,8 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/orgs/{orgSlug}/members` | Members (any member) and pending invites (admins only, else empty) | public | `listOrganizationMembers` |
 | PATCH | `/v1/orgs/{orgSlug}/members/{userId}` | Change a member role (admins) | public | `changeOrganizationMemberRole` |
 | DELETE | `/v1/orgs/{orgSlug}/members/{userId}` | Remove a member (admins) or leave (self) | public | `removeOrganizationMember` |
+| POST | `/v1/spots` | Suggest a new spot (pending until a moderator approves it) | public | `submitSpot` |
+| GET | `/v1/spots/submissions` | The spots I suggested and their review status | public | `listMySpotSubmissions` |
 | POST | `/v1/webhooks/stripe` | Stripe webhook (signature-verified, idempotent) | public | `receiveStripeWebhook` |
 
 <!-- AUTO-GENERATED:API:END -->
@@ -132,6 +145,7 @@ _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 _Added_
+- Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
 - Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
 - Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,

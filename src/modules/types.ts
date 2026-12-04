@@ -24,6 +24,7 @@ import type { IForecastProvider } from '../domain/interfaces/IForecastProvider';
 import type { IHealthFollowUpRepository } from '../domain/interfaces/IHealthFollowUpRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
+import type { IModerationRepository } from '../domain/interfaces/IModerationRepository';
 import type { IOrganizationRepository } from '../domain/interfaces/IOrganizationRepository';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
 import type { IReadinessProbe } from '../domain/interfaces/IReadinessProbe';
@@ -43,6 +44,7 @@ export interface IRepositories {
   accountData: IAccountDataRepository;
   analytics: IAnalyticsRepository;
   billing: IBillingRepository;
+  moderation: IModerationRepository;
   organizations: IOrganizationRepository;
   healthFollowUps: IHealthFollowUpRepository;
   dailyJobs: IDailyJobsRepository;

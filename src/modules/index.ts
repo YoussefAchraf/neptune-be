@@ -9,6 +9,7 @@ import { createAuthModule } from './authModule';
 import { createOrgBillingModule, createStripeWebhookModule } from './billingModule';
 import { createExportModule } from './exportModule';
 import { createFeaturesModule, createHealthConsentModule, createHealthFollowUpModule, createJobsModule } from './healthCheckInModule';
+import { createAdminModeratorsModule, createModerationModule, createSpotSubmissionModule } from './moderationModule';
 import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
 import { createSpotModule } from './spotModule';
 import { createSurfSessionModule } from './surfSessionModule';
@@ -19,6 +20,7 @@ export function featureModules(): FeatureModuleFactory[] {
     createAuthModule,
     createHealthConsentModule,
     createAccountModule,
+    createSpotSubmissionModule,
     createSpotModule,
     createExportModule,
     createSurfSessionModule,
@@ -32,6 +34,8 @@ export function featureModules(): FeatureModuleFactory[] {
     createOrgInvitesModule,
     createOrgBillingModule,
     createStripeWebhookModule,
+    createModerationModule,
+    createAdminModeratorsModule,
     // createProjectsModule,   <- one line per real feature
   ];
 }

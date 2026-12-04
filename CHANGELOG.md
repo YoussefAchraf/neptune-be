@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator
+  regions (moderator_regions); /v1/moderation scope, spot queue (approve/reject) and flagged pollution report
+  queue (validate/reject, no user identity), keyset pages, audit logs; super admin /v1/admin/moderators.
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
   /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, public GET /v1/features, all behind
   HEALTH_FEATURES_ENABLED (404 when off). POST /v1/internal/jobs/daily (Bearer JOBS_TOKEN): idempotent reminder

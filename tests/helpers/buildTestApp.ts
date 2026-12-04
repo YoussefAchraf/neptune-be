@@ -9,6 +9,7 @@ import { InMemoryAccountDataStore } from './inMemoryAccountDataStore';
 import { InMemoryBillingStore } from './inMemoryBillingStore';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryHealthStore } from './inMemoryHealthStore';
+import { InMemoryModerationStore } from './inMemoryModerationStore';
 import { InMemoryOrganizationStore } from './inMemoryOrganizationStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
@@ -36,6 +37,7 @@ export interface ITestApp {
   health: InMemoryHealthStore;
   organizations: InMemoryOrganizationStore;
   billing: InMemoryBillingStore;
+  moderation: InMemoryModerationStore;
 }
 
 export interface ITestAppOptions {
@@ -59,6 +61,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const organizations = new InMemoryOrganizationStore(store);
   const billing = new InMemoryBillingStore(organizations);
   const accountData = new InMemoryAccountDataStore(store, health, organizations);
+  const moderation = new InMemoryModerationStore(store);
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -75,7 +78,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     jobsToken: options.jobsToken ?? null,
     billingGateway: options.billingGateway ?? new FakeBillingGateway(),
     appBaseUrl: 'http://localhost:3000',
-    repositories: { accountData, analytics: emptyAnalytics, billing, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { accountData, analytics: emptyAnalytics, billing, moderation, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -83,5 +86,5 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     requestBodyLimit: '100kb',
     trustProxy: false,
   });
-  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations, billing };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations, billing, moderation };
 }

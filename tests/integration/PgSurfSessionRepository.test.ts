@@ -50,11 +50,12 @@ it('summarizes totals, UTC months since the cut-off and the favourite spot for t
       pollutionTypes: level === 'none' ? [] : ['debris'] }, null, new Date(new Date(iso).getTime() + 86_400_000));
   await repository.create(at('2025-01-10T08:00:00Z', 30));
   await repository.create(at('2026-11-30T23:30:00Z', 45, 'moderate'));
+  await repository.create(at('2026-07-15T10:00:00Z', 20));
   const summary = await repository.summaryFor(userId, new Date('2026-01-01T00:00:00Z'));
-  // 3 sessions from the first test (60 min each) + 2 here.
-  expect(summary).toMatchObject({ sessions: 5, minutes: 3 * 60 + 30 + 45, spots: 1, pollutionReports: 1,
-    favoriteSpot: { id: spotId, name: 'Session Fixture', sessions: 5 } });
+  // 3 sessions from the first test (60 min each, December) + 3 here; only July is in the bathing season.
+  expect(summary).toMatchObject({ sessions: 6, minutes: 3 * 60 + 30 + 45 + 20, spots: 1, pollutionReports: 1,
+    offSeasonSessions: 5, offSeasonMinutes: 3 * 60 + 30 + 45, favoriteSpot: { id: spotId, name: 'Session Fixture', sessions: 6 } });
   expect(summary.firstSessionAt?.toISOString()).toBe('2025-01-10T08:00:00.000Z');
-  expect(summary.byMonth).toEqual([{ month: '2026-11', sessions: 1, minutes: 45 }, { month: '2026-12', sessions: 3, minutes: 180 }]);
-  expect(await repository.summaryFor(other, new Date(0))).toEqual({ sessions: 0, minutes: 0, spots: 0, pollutionReports: 0, firstSessionAt: null, byMonth: [], favoriteSpot: null });
+  expect(summary.byMonth).toEqual([{ month: '2026-07', sessions: 1, minutes: 20 }, { month: '2026-11', sessions: 1, minutes: 45 }, { month: '2026-12', sessions: 3, minutes: 180 }]);
+  expect(await repository.summaryFor(other, new Date(0))).toEqual({ sessions: 0, minutes: 0, spots: 0, pollutionReports: 0, offSeasonSessions: 0, offSeasonMinutes: 0, firstSessionAt: null, byMonth: [], favoriteSpot: null });
 });

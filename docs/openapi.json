@@ -6408,6 +6408,8 @@
               "minutes",
               "spots",
               "pollutionReports",
+              "offSeasonSessions",
+              "offSeasonMinutes",
               "firstSessionAt",
               "byMonth",
               "favoriteSpot",
@@ -6431,6 +6433,15 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "Sessions where pollution other than none was reported"
+              },
+              "offSeasonSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Sessions started outside the bathing season (UTC months June-September are the season)"
+              },
+              "offSeasonMinutes": {
+                "type": "integer",
+                "minimum": 0
               },
               "firstSessionAt": {
                 "type": "string",

@@ -3,7 +3,7 @@ feature: logbook
 title: Personal logbook summary
 status: in-progress
 since: -
-task: 016
+task: 016, 022
 summary: A signed-in surfer sees their own totals (sessions, minutes, spots, pollution reports), the last 12 months, their favourite spot and latest sessions - motivation to keep logging.
 endpoints: GET /v1/surf-sessions/mine/summary
 ---
@@ -17,7 +17,7 @@ caller (any signed-in role) a read-only view of their own data only: no other us
 
 ## Contract
 
-- OpenAPI: `contracts/openapi/surf-sessions.yaml` 1.1.0 - operation `getMyLogbookSummary`.
+- OpenAPI: `contracts/openapi/surf-sessions.yaml` 1.2.0 - operation `getMyLogbookSummary`.
 - Error codes: `UNAUTHENTICATED` (401), `VALIDATION_FAILED` (422, any query parameter), `RATE_LIMITED` (429).
 
 ## How it works
@@ -27,6 +27,10 @@ caller (any signed-in role) a read-only view of their own data only: no other us
   reads the 5 latest sessions with the existing `listOwned` keyset.
 - Totals: sessions, minutes (sum of `duration_minutes`), distinct spots, sessions with a pollution level other
   than `none`, and the first session date. Favourite spot: most sessions, ties broken by the latest session.
+- Off-season impact (task 022): `offSeasonSessions` / `offSeasonMinutes` count sessions started outside the
+  official bathing season - UTC calendar months June to September (`src/domain/constants/bathingSeason.ts`), a
+  Europe-wide approximation of the national seasons set under Directive 2006/7/EC. This is the data Surfrider
+  lacks: summer-only monitoring misses it.
 - Months are UTC calendar months (a session at 23:30 UTC on the last day counts in that month).
 - `Cache-Control: no-store`; same rate limit as the other session routes (120 / minute / IP).
 

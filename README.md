@@ -155,6 +155,7 @@ _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 _Added_
+- Off-season impact (022): the logbook summary adds offSeasonSessions / offSeasonMinutes (outside the June-
 - Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous
 - Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and
 - Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};

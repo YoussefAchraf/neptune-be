@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Off-season impact (022): the logbook summary adds offSeasonSessions / offSeasonMinutes (outside the June-
+  September bathing season, domain/constants/bathingSeason.ts; surf-sessions.yaml 1.2.0).
 - Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous
   pollution reports (72 h, 30 days) and symptoms from 5 reports; rejected sessions excluded (spots.yaml 1.2.0).
 - Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and

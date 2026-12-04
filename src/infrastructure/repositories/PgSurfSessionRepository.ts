@@ -2,6 +2,7 @@
  * LAYER    infrastructure/repositories
  * ROLE     Implements owner-scoped persistence and descending keyset pagination.
  */
+import { BATHING_SEASON_FIRST_MONTH, BATHING_SEASON_LAST_MONTH } from '../../domain/constants/bathingSeason';
 import { SurfSession } from '../../domain/entities/SurfSession';
 import type { SessionRecord } from '../../domain/entities/SurfSession';
 import type { ILogbookTotals, ISessionCursor, ISurfSessionRepository } from '../../domain/interfaces/ISurfSessionRepository';
@@ -11,6 +12,9 @@ import type { PrismaClient, SurfSession as SessionRow } from '../../generated/pr
 function hydrate(row: SessionRow): SurfSession {
   return SurfSession.hydrate({ ...row, forecastAtSession: row.forecastAtSession as SessionRecord['forecastAtSession'] });
 }
+
+/** Outside the bathing season, by UTC calendar month (task 022). */
+const OFF_SEASON = Prisma.sql`EXTRACT(MONTH FROM started_at AT TIME ZONE 'UTC') NOT BETWEEN ${BATHING_SEASON_FIRST_MONTH} AND ${BATHING_SEASON_LAST_MONTH}`;
 
 export class PgSurfSessionRepository implements ISurfSessionRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -49,9 +53,11 @@ export class PgSurfSessionRepository implements ISurfSessionRepository {
 
   async summaryFor(userId: string, since: Date): Promise<ILogbookTotals> {
     const [totals, months, favorite] = await Promise.all([
-      this.prisma.$queryRaw<{ sessions: number; minutes: number; spots: number; pollutionReports: number; firstSessionAt: Date | null }[]>`
+      this.prisma.$queryRaw<{ sessions: number; minutes: number; spots: number; pollutionReports: number; offSeasonSessions: number; offSeasonMinutes: number; firstSessionAt: Date | null }[]>`
         SELECT count(*)::int AS sessions, coalesce(sum(duration_minutes), 0)::int AS minutes, count(DISTINCT spot_id)::int AS spots,
-               (count(*) FILTER (WHERE pollution_level <> 'none'))::int AS "pollutionReports", min(started_at) AS "firstSessionAt"
+               (count(*) FILTER (WHERE pollution_level <> 'none'))::int AS "pollutionReports", min(started_at) AS "firstSessionAt",
+               (count(*) FILTER (WHERE ${OFF_SEASON}))::int AS "offSeasonSessions",
+               coalesce(sum(duration_minutes) FILTER (WHERE ${OFF_SEASON}), 0)::int AS "offSeasonMinutes"
         FROM surf_sessions WHERE user_id = ${userId}::uuid`,
       this.prisma.$queryRaw<{ month: string; sessions: number; minutes: number }[]>`
         SELECT to_char(date_trunc('month', started_at AT TIME ZONE 'UTC'), 'YYYY-MM') AS month, count(*)::int AS sessions,
@@ -64,7 +70,7 @@ export class PgSurfSessionRepository implements ISurfSessionRepository {
         WHERE ss.user_id = ${userId}::uuid
         GROUP BY sp.id, sp.name ORDER BY sessions DESC, max(ss.started_at) DESC LIMIT 1`,
     ]);
-    const row = totals[0] ?? { sessions: 0, minutes: 0, spots: 0, pollutionReports: 0, firstSessionAt: null };
+    const row = totals[0] ?? { sessions: 0, minutes: 0, spots: 0, pollutionReports: 0, offSeasonSessions: 0, offSeasonMinutes: 0, firstSessionAt: null };
     return { ...row, byMonth: months, favoriteSpot: favorite[0] ?? null };
   }
 }

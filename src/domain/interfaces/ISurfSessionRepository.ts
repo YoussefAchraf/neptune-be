@@ -13,6 +13,9 @@ export interface ILogbookTotals {
   spots: number;
   /** Sessions where the user reported pollution (level other than none). */
   pollutionReports: number;
+  /** Sessions started outside the official bathing season (domain/constants/bathingSeason.ts, task 022). */
+  offSeasonSessions: number;
+  offSeasonMinutes: number;
   firstSessionAt: Date | null;
   byMonth: { month: string; sessions: number; minutes: number }[];
   favoriteSpot: { id: string; name: string; sessions: number } | null;

@@ -60,6 +60,8 @@ export class SurfSessionController {
         minutes: summary.minutes,
         spots: summary.spots,
         pollutionReports: summary.pollutionReports,
+        offSeasonSessions: summary.offSeasonSessions,
+        offSeasonMinutes: summary.offSeasonMinutes,
         firstSessionAt: summary.firstSessionAt?.toISOString() ?? null,
         byMonth: summary.byMonth,
         favoriteSpot: summary.favoriteSpot,

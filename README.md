@@ -88,6 +88,11 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
+**Unreleased (merged into dev)**
+
+_Fixed_
+- Spot seed (004): one INSERT ... ON CONFLICT DO NOTHING instead of 42 upserts in a transaction, which exceeded the 5 s transaction timeout against Neon (P2028).
+
 **0.3.0 - 2026-12-03**
 
 _Added_

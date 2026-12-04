@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 
 ### Added
+- Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and
+  the 5 latest sessions of the caller (contract surf-sessions.yaml 1.1.0).
 - Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};
   session_photos (bytea), magic-byte + header checks, Exif/XMP/IPTC stripped, 3 per session, 300 kB, budget
   PHOTO_STORAGE_BUDGET_MB (409 PHOTO_STORAGE_FULL), ETag/304; photos queue the session for moderation, appear

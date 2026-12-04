@@ -10,6 +10,7 @@ import type { ISharedDependencies } from './types';
 import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
+import { PgAccountDataRepository } from '../infrastructure/repositories/PgAccountDataRepository';
 import { PgAnalyticsRepository } from '../infrastructure/repositories/PgAnalyticsRepository';
 import { PgBillingRepository } from '../infrastructure/repositories/PgBillingRepository';
 import { PgDailyJobsRepository } from '../infrastructure/repositories/PgDailyJobsRepository';
@@ -71,6 +72,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       cookieSecure: config.auth.cookieSecure,
     },
     repositories: {
+      accountData: new PgAccountDataRepository(database.prisma),
       analytics: new PgAnalyticsRepository(database.prisma),
       billing: new PgBillingRepository(database.prisma),
       organizations: new PgOrganizationRepository(database.prisma),

@@ -4,7 +4,8 @@
  * PATTERN  Command use case: write port lookup -> password check -> account state checks -> IssueSessionUseCase.
  * RULES    No user enumeration: unknown email and wrong password give the SAME error, and an unknown email
  *          still pays one password verification (against a dummy hash) so timing does not reveal accounts.
- *          403 only AFTER a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED. Never log the email.
+ *          403 only AFTER a correct password: FORBIDDEN (disabled), ACCOUNT_DELETED (deletion pending, task 013)
+ *          or EMAIL_NOT_VERIFIED. Never log the email.
  */
 import type { ISessionTokens, IssueSessionUseCase } from './IssueSessionUseCase';
 import { AppError } from '../../../domain/errors/AppError';
@@ -49,6 +50,7 @@ export class LoginUseCase {
     }
     if (!(await this.hasher.verify(command.password, user.passwordHash))) throw invalidCredentials();
     if (user.status === 'disabled') throw AppError.forbidden('Account disabled');
+    if (user.isDeletionRequested) throw AppError.accountDeleted();
     if (!user.isEmailVerified) throw new AppError(ERROR_CODES.EMAIL_NOT_VERIFIED, 'Email address not verified', 403);
 
     const tokens = await this.issueSession.execute({ userId: user.id, platformRole: user.platformRole });

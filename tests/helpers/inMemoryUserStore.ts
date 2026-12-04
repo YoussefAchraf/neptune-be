@@ -25,6 +25,15 @@ export class InMemoryUserStore implements IUserRepository, IUserReadRepository {
     this.rows.set(user.id, user);
   }
 
+  /** Test helpers (task 013 purge double). */
+  all(): User[] {
+    return [...this.rows.values()];
+  }
+
+  remove(id: string): void {
+    this.rows.delete(id);
+  }
+
   async listRecent(limit: number): Promise<IUserListItem[]> {
     return [...this.rows.values()]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id))

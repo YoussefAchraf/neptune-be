@@ -58,6 +58,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Organization analytics and exports](docs/features/org-analytics.md) | in-progress | - | Organizations see anonymized aggregates of the sessions in their regions (activity, exposure, spots map, products, pollution, health groups of 5+) and download CSV / GeoJSON exports. | `GET /v1/orgs/{orgSlug}/analytics/summary`<br>`GET /v1/orgs/{orgSlug}/analytics/spots`<br>`GET /v1/orgs/{orgSlug}/analytics/exposure-by-month`<br>`GET /v1/orgs/{orgSlug}/analytics/products`<br>`GET /v1/orgs/{orgSlug}/analytics/pollution`<br>`GET /v1/orgs/{orgSlug}/analytics/health`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson` |
 | [Organization billing](docs/features/billing.md) | in-progress | - | Organization admins subscribe to the pro or enterprise plan through Stripe Checkout, manage it in the Stripe portal; webhooks mirror plan and status; a fake gateway makes the flow clickable without keys. | `GET /v1/orgs/{orgSlug}/billing`<br>`POST /v1/orgs/{orgSlug}/billing/checkout-session`<br>`POST /v1/orgs/{orgSlug}/billing/portal-session`<br>`POST /v1/webhooks/stripe` |
 | [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
+| [Personal data export and account deletion](docs/features/gdpr.md) | in-progress | - | Users download everything Neptune holds about them as JSON and delete their account; sign-in stops at once and a daily job erases the person 30 days later while sessions stay as anonymous statistics. | `GET /v1/account/export`<br>`POST /v1/account/deletion` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -71,8 +72,10 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | Method | Path | Summary | Auth | Operation |
 |---|---|---|---|---|
 | PATCH | `/v1/account` | Update the caller's profile | accessCookie | `updateProfile` |
+| POST | `/v1/account/deletion` | Delete the caller's account (GDPR Art. 17) | accessCookie | `requestAccountDeletion` |
 | POST | `/v1/account/email-verification` | Send a new verification link | public | `resendEmailVerification` |
 | POST | `/v1/account/email-verification/confirm` | Verify the email address and sign in | public | `confirmEmailVerification` |
+| GET | `/v1/account/export` | Download all personal data of the caller (GDPR Art. 15 / 20) | accessCookie | `exportAccountData` |
 | PUT | `/v1/account/health-consent` | Opt in to health check-ins (GDPR Art. 9 explicit consent) | public | `grantHealthConsent` |
 | DELETE | `/v1/account/health-consent` | Withdraw the health consent and delete every past check-in | public | `withdrawHealthConsent` |
 | PUT | `/v1/account/password` | Change the caller's password | accessCookie | `changePassword` |
@@ -133,6 +136,7 @@ _Added_
 - Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
 - Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,
 - Billing (012): GET /v1/orgs/{orgSlug}/billing, admin checkout and portal sessions (Stripe SDK 23.2.0, or a fake
+- GDPR (013): GET /v1/account/export (JSON attachment of every personal data section, 5 per hour) and POST
 
 **0.4.0 - 2026-12-04**
 

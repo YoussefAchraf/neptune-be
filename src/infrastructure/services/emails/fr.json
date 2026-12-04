@@ -43,5 +43,15 @@
     ],
     "label": "Rejoindre {{organization}}",
     "ignore": "Si vous n’attendiez pas cette invitation, ignorez cet e-mail."
+  },
+  "accountDeletion": {
+    "subject": "Votre compte Neptune va être supprimé",
+    "greeting": "Bonjour {{name}},",
+    "lines": [
+      "Nous avons bien reçu votre demande de suppression de compte Neptune. Vous êtes déconnecté partout et ne pouvez plus vous connecter.",
+      "Votre profil, vos suivis santé et votre appartenance à une organisation seront effacés le {{date}}. Vos sessions restent dans les statistiques anonymes, sans aucun lien avec vous."
+    ],
+    "label": "Neptune",
+    "ignore": "Si vous n’êtes pas à l’origine de cette demande, répondez immédiatement à cet e-mail."
   }
 }

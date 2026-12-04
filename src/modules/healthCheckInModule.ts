@@ -8,15 +8,17 @@ import { HealthCheckInController } from '../interface/controllers/HealthCheckInC
 import { authenticate } from '../interface/middlewares/authenticateMiddleware';
 import { featureRoutes, healthConsentRoutes, healthFollowUpRoutes, jobsRoutes } from '../interface/routes/healthCheckInRoutes';
 import { GrantHealthConsentUseCase } from '../use-cases/account/commands/GrantHealthConsentUseCase';
+import { PurgeDeletedAccountsUseCase } from '../use-cases/account/commands/PurgeDeletedAccountsUseCase';
 import { WithdrawHealthConsentUseCase } from '../use-cases/account/commands/WithdrawHealthConsentUseCase';
 import { SubmitFollowUpUseCase } from '../use-cases/health/commands/SubmitFollowUpUseCase';
 import { ListPendingFollowUpsUseCase } from '../use-cases/health/queries/ListPendingFollowUpsUseCase';
 import type { IDailyJobStep } from '../use-cases/jobs/commands/RunDailyJobsUseCase';
 import { RunDailyJobsUseCase } from '../use-cases/jobs/commands/RunDailyJobsUseCase';
 
-/** Extra daily job steps contributed by later tasks (013 account purge). */
-export function dailyJobSteps(_deps: ISharedDependencies): IDailyJobStep[] {
-  return [];
+/** Extra daily job steps contributed by later tasks: the GDPR account purge (task 013). */
+export function dailyJobSteps(deps: ISharedDependencies): IDailyJobStep[] {
+  const purge = new PurgeDeletedAccountsUseCase(deps.repositories.accountData, deps.logger);
+  return [{ name: 'accountPurge', run: async (now) => ({ ...(await purge.execute(now)) }) }];
 }
 
 function controllerFor(deps: ISharedDependencies): HealthCheckInController {

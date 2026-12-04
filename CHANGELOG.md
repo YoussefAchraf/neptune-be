@@ -29,6 +29,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Billing (012): GET /v1/orgs/{orgSlug}/billing, admin checkout and portal sessions (Stripe SDK 23.2.0, or a fake
   gateway without STRIPE_SECRET_KEY), signature-verified idempotent POST /v1/webhooks/stripe mirroring plan and
   status (stripe_events), new code SUBSCRIPTION_INACTIVE, STRIPE_* configuration.
+- GDPR (013): GET /v1/account/export (JSON attachment of every personal data section, 5 per hour) and POST
+  /v1/account/deletion (password, last-admin rule, sessions revoked, confirmation email); sign-in answers 403
+  ACCOUNT_DELETED (new code); daily job step accountPurge erases users 30 days after the request (admin handed
+  over, sessions kept anonymous).
 
 ## [0.4.0] - 2026-12-04
 

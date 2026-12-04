@@ -130,6 +130,16 @@ export class User {
     this.props = { ...next, updatedAt: now };
   }
 
+  /** GDPR erasure request (task 013): sign-in stops at once, the daily purge deletes the user 30 days later. Idempotent. */
+  requestDeletion(now: Date): void {
+    if (this.props.deletionRequestedAt) return;
+    this.props = { ...this.props, deletionRequestedAt: now, updatedAt: now };
+  }
+
+  get isDeletionRequested(): boolean {
+    return this.props.deletionRequestedAt !== null;
+  }
+
   /** Health-data consent (GDPR Art. 9, task 009). Idempotent: the first consent time of a version is kept. */
   grantHealthConsent(version: string, now: Date): void {
     if (this.props.healthConsentAt && this.props.healthConsentVersion === version) return;

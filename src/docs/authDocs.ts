@@ -20,7 +20,7 @@ export const authPaths = {
       operationId: 'login',
       summary: 'Sign in with email and password',
       description:
-        'Exempt from CSRF. Rate limited per IP (10 failed attempts per 15 min). Unknown email and wrong password return the same 401. 403 only after a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED.',
+        'Exempt from CSRF. Rate limited per IP (10 failed attempts per 15 min). Unknown email and wrong password return the same 401. 403 only after a correct password: FORBIDDEN (disabled), ACCOUNT_DELETED (deletion requested, task 013) or EMAIL_NOT_VERIFIED.',
       tags: ['auth'],
       security: [],
       requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } } },

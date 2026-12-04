@@ -5,6 +5,7 @@
  */
 import type { Express } from 'express';
 import { FakeAccountMailer } from './fakeAccountMailer';
+import { InMemoryAccountDataStore } from './inMemoryAccountDataStore';
 import { InMemoryBillingStore } from './inMemoryBillingStore';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryHealthStore } from './inMemoryHealthStore';
@@ -57,6 +58,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const health = new InMemoryHealthStore(store);
   const organizations = new InMemoryOrganizationStore(store);
   const billing = new InMemoryBillingStore(organizations);
+  const accountData = new InMemoryAccountDataStore(store, health, organizations);
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -73,7 +75,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     jobsToken: options.jobsToken ?? null,
     billingGateway: options.billingGateway ?? new FakeBillingGateway(),
     appBaseUrl: 'http://localhost:3000',
-    repositories: { analytics: emptyAnalytics, billing, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { accountData, analytics: emptyAnalytics, billing, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {

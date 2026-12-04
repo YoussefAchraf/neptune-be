@@ -10,6 +10,7 @@
  */
 import type { Router } from 'express';
 import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenService';
+import type { IAccountDataRepository } from '../domain/interfaces/IAccountDataRepository';
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IAnalyticsRepository } from '../domain/interfaces/IAnalyticsRepository';
 import type { IAssistantModel } from '../domain/interfaces/IAssistantModel';
@@ -39,6 +40,7 @@ import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
 
 export interface IRepositories {
+  accountData: IAccountDataRepository;
   analytics: IAnalyticsRepository;
   billing: IBillingRepository;
   organizations: IOrganizationRepository;

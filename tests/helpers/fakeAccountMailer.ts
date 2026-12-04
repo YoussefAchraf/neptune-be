@@ -5,7 +5,7 @@
 import type { IAccountMailer, MailLocale } from '../../src/domain/interfaces/IAccountMailer';
 
 export interface ISentMail {
-  kind: 'verification' | 'alreadyRegistered' | 'passwordReset';
+  kind: 'verification' | 'alreadyRegistered' | 'passwordReset' | 'healthReminder';
   to: string;
   locale: MailLocale;
   token?: string;
@@ -24,6 +24,10 @@ export class FakeAccountMailer implements IAccountMailer {
 
   async sendPasswordReset(message: { to: string; locale: MailLocale; token: string }): Promise<void> {
     this.sent.push({ kind: 'passwordReset', to: message.to, locale: message.locale, token: message.token });
+  }
+
+  async sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void> {
+    this.sent.push({ kind: 'healthReminder', to: message.to, locale: message.locale });
   }
 
   last(): ISentMail | undefined {

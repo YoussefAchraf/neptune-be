@@ -24,5 +24,15 @@
     ],
     "label": "Choose a new password",
     "ignore": "If you did not ask for this, ignore this email: your password stays the same."
+  },
+  "healthReminder": {
+    "subject": "How did you feel after your session? - Neptune",
+    "greeting": "Hello {{name}},",
+    "lines": [
+      "You logged a session on Neptune yesterday. How did you feel afterwards? Your answer (30 seconds) helps link water quality and watermen health.",
+      "You agreed to share this health information; you can withdraw your consent at any time in your account."
+    ],
+    "label": "Answer the check-in",
+    "ignore": "If you felt fine, you can answer \"no symptoms\". If you do not want these reminders, withdraw the health consent in your account."
   }
 }

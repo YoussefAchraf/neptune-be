@@ -23,7 +23,7 @@ interface IEmailCopy {
   ignore: string;
 }
 
-type CopyKind = 'verify' | 'existing' | 'reset';
+type CopyKind = 'verify' | 'existing' | 'reset' | 'healthReminder';
 
 const COPY: Record<MailLocale, Record<CopyKind, IEmailCopy>> = { fr, en };
 
@@ -53,4 +53,8 @@ export function alreadyRegisteredEmail(locale: MailLocale, signInLink: string): 
 
 export function passwordResetEmail(locale: MailLocale, link: string): IRenderedEmail {
   return render(COPY[locale].reset, link);
+}
+
+export function healthReminderEmail(locale: MailLocale, displayName: string, link: string): IRenderedEmail {
+  return render(COPY[locale].healthReminder, link, displayName);
 }

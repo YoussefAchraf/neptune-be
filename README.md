@@ -54,6 +54,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 |---|---|---|---|---|
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 | [In-app assistant](docs/features/assistant.md) | released | 0.4.0 | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
+| [Health check-ins and daily jobs](docs/features/health.md) | in-progress | - | Opt-in health consent, a symptom check-in after each session, reminder emails and the daily jobs endpoint - all behind HEALTH_FEATURES_ENABLED. | `GET /v1/features`<br>`PUT /v1/account/health-consent`<br>`DELETE /v1/account/health-consent`<br>`GET /v1/health-follow-ups/pending`<br>`PUT /v1/health-follow-ups/{surfSessionId}`<br>`POST /v1/internal/jobs/daily` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -69,6 +70,8 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | PATCH | `/v1/account` | Update the caller's profile | accessCookie | `updateProfile` |
 | POST | `/v1/account/email-verification` | Send a new verification link | public | `resendEmailVerification` |
 | POST | `/v1/account/email-verification/confirm` | Verify the email address and sign in | public | `confirmEmailVerification` |
+| PUT | `/v1/account/health-consent` | Opt in to health check-ins (GDPR Art. 9 explicit consent) | public | `grantHealthConsent` |
+| DELETE | `/v1/account/health-consent` | Withdraw the health consent and delete every past check-in | public | `withdrawHealthConsent` |
 | PUT | `/v1/account/password` | Change the caller's password | accessCookie | `changePassword` |
 | POST | `/v1/account/password-reset` | Send a password reset link | public | `requestPasswordReset` |
 | POST | `/v1/account/password-reset/confirm` | Set a new password with a reset token | public | `confirmPasswordReset` |
@@ -79,6 +82,10 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | POST | `/v1/auth/logout` | Revoke the current session and clear auth cookies | public | `logout` |
 | POST | `/v1/auth/refresh` | Rotate the refresh token and issue a new access token | refreshCookie | `refreshSession` |
 | GET | `/v1/auth/whoami` | Return the authenticated user (session bootstrap) | accessCookie | `whoami` |
+| GET | `/v1/features` | Public feature flags | public | `getFeatureFlags` |
+| PUT | `/v1/health-follow-ups/{surfSessionId}` | Report how I felt after one of my sessions (one report per session, replaced on repeat) | public | `submitFollowUp` |
+| GET | `/v1/health-follow-ups/pending` | My sessions ended 12 h - 7 days ago without a check-in | public | `listPendingFollowUps` |
+| POST | `/v1/internal/jobs/daily` | Run the daily jobs (scheduler only) | jobsToken | `runDailyJobs` |
 
 <!-- AUTO-GENERATED:API:END -->
 
@@ -90,6 +97,11 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
+
+**Unreleased (merged into dev)**
+
+_Added_
+- Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
 
 **0.4.0 - 2026-12-04**
 

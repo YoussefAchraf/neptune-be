@@ -13,9 +13,11 @@ import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenServi
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IAssistantModel } from '../domain/interfaces/IAssistantModel';
 import type { IClock } from '../domain/interfaces/IClock';
+import type { IDailyJobsRepository } from '../domain/interfaces/IDailyJobsRepository';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
 import type { IExportRepository } from '../domain/interfaces/IExportRepository';
 import type { IForecastProvider } from '../domain/interfaces/IForecastProvider';
+import type { IHealthFollowUpRepository } from '../domain/interfaces/IHealthFollowUpRepository';
 import type { IIdGenerator } from '../domain/interfaces/IIdGenerator';
 import type { ILogger } from '../domain/interfaces/ILogger';
 import type { IPasswordHasher } from '../domain/interfaces/IPasswordHasher';
@@ -33,6 +35,8 @@ import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
 
 export interface IRepositories {
+  healthFollowUps: IHealthFollowUpRepository;
+  dailyJobs: IDailyJobsRepository;
   exports: IExportRepository;
   surfSessions: ISurfSessionRepository;
   spotForecasts: ISpotForecastRepository;
@@ -62,6 +66,10 @@ export interface ISharedDependencies {
   /** null = no assistant configured (no API key). */
   assistantModel: IAssistantModel | null;
   accountMailer: IAccountMailer;
+  /** Feature flags from config (task 009: health check-ins). */
+  features: { health: boolean };
+  /** Bearer token of the daily jobs route; null = every call is refused. */
+  jobsToken: string | null;
   repositories: IRepositories;
   probes: IReadinessProbe[];
 }

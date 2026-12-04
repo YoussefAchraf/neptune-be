@@ -15,4 +15,6 @@ export interface IAccountMailer {
   sendAlreadyRegistered(message: { to: string; locale: MailLocale }): Promise<void>;
   /** Password reset requested: link to /reset-password. */
   sendPasswordReset(message: { to: string; locale: MailLocale; token: string }): Promise<void>;
+  /** Daily job (task 009): a consented user's session ended 24-48 h ago without a health check-in: link to /check-in. */
+  sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void>;
 }

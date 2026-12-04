@@ -24,5 +24,15 @@
     ],
     "label": "Choisir un nouveau mot de passe",
     "ignore": "Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé."
+  },
+  "healthReminder": {
+    "subject": "Comment vous sentiez-vous après votre session ? - Neptune",
+    "greeting": "Bonjour {{name}},",
+    "lines": [
+      "Vous avez noté une session sur Neptune hier. Comment vous sentiez-vous ensuite ? Votre réponse (30 secondes) aide à relier qualité de l’eau et santé des pratiquants.",
+      "Vous avez accepté de partager ces informations de santé ; vous pouvez retirer votre consentement à tout moment dans votre compte."
+    ],
+    "label": "Répondre au suivi",
+    "ignore": "Si tout allait bien, répondez « aucun symptôme ». Pour ne plus recevoir ces rappels, retirez le consentement santé dans votre compte."
   }
 }

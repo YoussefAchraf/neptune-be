@@ -21,4 +21,8 @@ export class LogOnlyAccountMailer implements IAccountMailer {
   async sendPasswordReset(): Promise<void> {
     this.logger.warn('email.not_sent', { kind: 'passwordReset', reason: 'SMTP_HOST not configured' });
   }
+
+  async sendHealthReminder(): Promise<void> {
+    this.logger.warn('email.not_sent', { kind: 'healthReminder', reason: 'SMTP_HOST not configured' });
+  }
 }

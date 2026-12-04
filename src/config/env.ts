@@ -50,6 +50,10 @@ const envSchema = z.object({
   ASSISTANT_API_KEY: z.string().min(10).optional(),
   ASSISTANT_MODEL: z.string().regex(/^[a-z0-9.-]{3,60}$/).default('gemini-3.5-flash-lite'),
   ASSISTANT_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://generativelanguage.googleapis.com'),
+  // Health check-ins (task 009, Q-008): off unless explicitly true. Stays false in production until the DPIA review.
+  HEALTH_FEATURES_ENABLED: booleanString.default(false),
+  // Bearer token of POST /v1/internal/jobs/daily (task 009). Unset = the route answers 401 (fail closed).
+  JOBS_TOKEN: z.string().min(32).optional(),
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
 
@@ -74,6 +78,9 @@ export interface IAppConfig {
   };
   readonly forecast: { readonly weatherBaseUrl: string; readonly marineBaseUrl: string };
   readonly trustProxy: boolean | number;
+  readonly features: { readonly health: boolean };
+  /** null = the daily jobs route refuses every call. */
+  readonly jobsToken: string | null;
   /** null = no API key: the assistant is switched off. */
   readonly assistant: { readonly apiKey: string; readonly model: string; readonly baseUrl: string } | null;
   readonly mail: {
@@ -91,6 +98,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     throw new Error(`Invalid environment configuration:\n- ${keys.join('\n- ')}`);
   }
   const env = parsed.data;
+  if (env.NODE_ENV === 'production' && env.JOBS_TOKEN && PLACEHOLDER_SECRET.test(env.JOBS_TOKEN)) {
+    throw new Error('Invalid environment configuration:\n- JOBS_TOKEN: placeholder value refused in production');
+  }
   if (env.NODE_ENV === 'production' && PLACEHOLDER_SECRET.test(env.JWT_ACCESS_SECRET)) {
     throw new Error('Invalid environment configuration:\n- JWT_ACCESS_SECRET: placeholder value refused in production');
   }
@@ -111,6 +121,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     }),
     trustProxy: env.TRUST_PROXY,
+    features: Object.freeze({ health: env.HEALTH_FEATURES_ENABLED }),
+    jobsToken: env.JOBS_TOKEN ?? null,
     assistant: env.ASSISTANT_API_KEY
       ? Object.freeze({ apiKey: env.ASSISTANT_API_KEY, model: env.ASSISTANT_MODEL, baseUrl: env.ASSISTANT_BASE_URL.replace(/\/+$/, '') })
       : null,

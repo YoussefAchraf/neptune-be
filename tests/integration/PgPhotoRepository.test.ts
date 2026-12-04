@@ -51,7 +51,9 @@ it('stores, lists without bytes, limits, budgets, flags, exports and purges', as
   expect(await store.countForSession(sessionId)).toBe(2);
 
   const reviewed = await new PgModerationRepository(prisma).findSession(sessionId, null);
-  expect(reviewed?.photoIds[0]).toBe(first.id);
+  // Both photos share created_at here: the repository breaks the tie by id, so only membership is stable.
+  expect(reviewed?.photoIds).toHaveLength(2);
+  expect(reviewed?.photoIds).toContain(first.id);
   const accountData = new PgAccountDataRepository(prisma);
   const exported = await accountData.exportFor(userId);
   expect(exported.surfSessions[0]?.photos).toHaveLength(2);

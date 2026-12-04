@@ -9,6 +9,7 @@ import { accountParameters, accountPaths, accountResponses, accountSchemas } fro
 import { analyticsPaths, analyticsSchemas } from './analyticsDocs';
 import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
+import { billingPaths, billingSchemas } from './billingDocs';
 import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
 import { organizationPaths, organizationSchemas } from './organizationDocs';
 
@@ -24,6 +25,8 @@ const ERROR_CODE_VALUES = [
   'TOKEN_INVALID',
   'EMAIL_NOT_VERIFIED',
   'CONSENT_REQUIRED',
+  'SEAT_LIMIT_REACHED',
+  'SUBSCRIPTION_INACTIVE',
   'FORECAST_UNAVAILABLE',
   'ASSISTANT_UNAVAILABLE',
   'INTERNAL_ERROR',
@@ -40,6 +43,7 @@ export const swaggerSpec = {
     ...healthPaths,
     ...organizationPaths,
     ...analyticsPaths,
+    ...billingPaths,
   },
   components: {
     schemas: {
@@ -58,6 +62,7 @@ export const swaggerSpec = {
       ...healthSchemas,
       ...organizationSchemas,
       ...analyticsSchemas,
+      ...billingSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

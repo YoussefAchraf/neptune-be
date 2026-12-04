@@ -11,6 +11,7 @@ import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
 import { PgAnalyticsRepository } from '../infrastructure/repositories/PgAnalyticsRepository';
+import { PgBillingRepository } from '../infrastructure/repositories/PgBillingRepository';
 import { PgDailyJobsRepository } from '../infrastructure/repositories/PgDailyJobsRepository';
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
 import { PgExportRepository } from '../infrastructure/repositories/PgExportRepository';
@@ -26,11 +27,13 @@ import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordH
 import { CryptoSecureTokenGenerator } from '../infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../infrastructure/security/JwtAccessTokenService';
 import { CryptoIdGenerator } from '../infrastructure/services/CryptoIdGenerator';
+import { FakeBillingGateway } from '../infrastructure/services/FakeBillingGateway';
 import { GenerativeLanguageAssistantModel } from '../infrastructure/services/GenerativeLanguageAssistantModel';
 import { LogOnlyAccountMailer } from '../infrastructure/services/LogOnlyAccountMailer';
 import { OpenMeteoForecastProvider } from '../infrastructure/services/OpenMeteoForecastProvider';
 import { PinoLogger } from '../infrastructure/services/PinoLogger';
 import { SmtpAccountMailer } from '../infrastructure/services/SmtpAccountMailer';
+import { StripeBillingGateway } from '../infrastructure/services/StripeBillingGateway';
 import { SystemClock } from '../infrastructure/services/SystemClock';
 
 
@@ -55,6 +58,8 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       : new LogOnlyAccountMailer(logger),
     features: { health: config.features.health },
     jobsToken: config.jobsToken,
+    billingGateway: config.stripe ? new StripeBillingGateway(config.stripe) : new FakeBillingGateway(),
+    appBaseUrl: config.mail.appBaseUrl,
     clock: new SystemClock(),
     ids: new CryptoIdGenerator(),
     hasher: new BcryptPasswordHasher(),
@@ -67,6 +72,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
     },
     repositories: {
       analytics: new PgAnalyticsRepository(database.prisma),
+      billing: new PgBillingRepository(database.prisma),
       organizations: new PgOrganizationRepository(database.prisma),
       healthFollowUps: new PgHealthFollowUpRepository(database.prisma),
       dailyJobs: new PgDailyJobsRepository(database.prisma),

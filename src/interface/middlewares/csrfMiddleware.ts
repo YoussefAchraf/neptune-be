@@ -13,7 +13,7 @@ import { AppError } from '../../domain/errors/AppError';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** conventions.md section 5. The Stripe webhook joins with its task. */
+/** conventions.md section 5. */
 export const CSRF_EXEMPT_PATHS: ReadonlySet<string> = new Set([
   '/v1/auth/login',
   '/v1/account/register',
@@ -26,6 +26,8 @@ export const CSRF_EXEMPT_PATHS: ReadonlySet<string> = new Set([
   '/v1/assistant/chat',
   // Internal daily jobs (task 009): no cookie involved, the Bearer JOBS_TOKEN is the proof.
   '/v1/internal/jobs/daily',
+  // Stripe webhook (task 012): no cookie involved, the Stripe-Signature HMAC is the proof.
+  '/v1/webhooks/stripe',
 ]);
 
 export function sameToken(cookie: unknown, header: unknown): boolean {

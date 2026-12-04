@@ -13,6 +13,8 @@ import type { IAccessTokenService } from '../domain/interfaces/IAccessTokenServi
 import type { IAccountMailer } from '../domain/interfaces/IAccountMailer';
 import type { IAnalyticsRepository } from '../domain/interfaces/IAnalyticsRepository';
 import type { IAssistantModel } from '../domain/interfaces/IAssistantModel';
+import type { IBillingGateway } from '../domain/interfaces/IBillingGateway';
+import type { IBillingRepository } from '../domain/interfaces/IBillingRepository';
 import type { IClock } from '../domain/interfaces/IClock';
 import type { IDailyJobsRepository } from '../domain/interfaces/IDailyJobsRepository';
 import type { IEmailTokenRepository } from '../domain/interfaces/IEmailTokenRepository';
@@ -38,6 +40,7 @@ import type { IUserRepository } from '../domain/interfaces/IUserRepository';
 
 export interface IRepositories {
   analytics: IAnalyticsRepository;
+  billing: IBillingRepository;
   organizations: IOrganizationRepository;
   healthFollowUps: IHealthFollowUpRepository;
   dailyJobs: IDailyJobsRepository;
@@ -72,6 +75,10 @@ export interface ISharedDependencies {
   accountMailer: IAccountMailer;
   /** Feature flags from config (task 009: health check-ins). */
   features: { health: boolean };
+  /** Payment provider (task 012): Stripe, or the fake gateway when no key is configured. */
+  billingGateway: IBillingGateway;
+  /** Frontend origin, for links the browser follows (billing return URLs). */
+  appBaseUrl: string;
   /** Bearer token of the daily jobs route; null = every call is refused. */
   jobsToken: string | null;
   repositories: IRepositories;

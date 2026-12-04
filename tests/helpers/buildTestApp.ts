@@ -5,6 +5,7 @@
  */
 import type { Express } from 'express';
 import { FakeAccountMailer } from './fakeAccountMailer';
+import { InMemoryBillingStore } from './inMemoryBillingStore';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
 import { InMemoryHealthStore } from './inMemoryHealthStore';
 import { InMemoryOrganizationStore } from './inMemoryOrganizationStore';
@@ -14,8 +15,10 @@ import { emptyAnalytics } from './testDoubles';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
 import { buildApp } from '../../src/app';
 import type { IAssistantModel } from '../../src/domain/interfaces/IAssistantModel';
+import type { IBillingGateway } from '../../src/domain/interfaces/IBillingGateway';
 import { CryptoSecureTokenGenerator } from '../../src/infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../../src/infrastructure/security/JwtAccessTokenService';
+import { FakeBillingGateway } from '../../src/infrastructure/services/FakeBillingGateway';
 import type { ISharedDependencies } from '../../src/modules/types';
 
 export const TEST_JWT_SECRET = 'test-only-access-secret-0123456789abcdef';
@@ -31,12 +34,15 @@ export interface ITestApp {
   probe: SwitchProbe;
   health: InMemoryHealthStore;
   organizations: InMemoryOrganizationStore;
+  billing: InMemoryBillingStore;
 }
 
 export interface ITestAppOptions {
   assistantModel?: IAssistantModel;
   /** HEALTH_FEATURES_ENABLED (default true in tests, so the health routes are reachable). */
   healthEnabled?: boolean;
+  /** Payment provider (default: the fake gateway, like a dev setup without Stripe keys). */
+  billingGateway?: IBillingGateway;
   /** JOBS_TOKEN (default null: the jobs route refuses every call). */
   jobsToken?: string | null;
 }
@@ -50,6 +56,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const probe = new SwitchProbe('postgres');
   const health = new InMemoryHealthStore(store);
   const organizations = new InMemoryOrganizationStore(store);
+  const billing = new InMemoryBillingStore(organizations);
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -64,7 +71,9 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     assistantModel: options.assistantModel ?? null,
     features: { health: options.healthEnabled ?? true },
     jobsToken: options.jobsToken ?? null,
-    repositories: { analytics: emptyAnalytics, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    billingGateway: options.billingGateway ?? new FakeBillingGateway(),
+    appBaseUrl: 'http://localhost:3000',
+    repositories: { analytics: emptyAnalytics, billing, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -72,5 +81,5 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     requestBodyLimit: '100kb',
     trustProxy: false,
   });
-  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health, organizations, billing };
 }

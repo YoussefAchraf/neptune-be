@@ -16,7 +16,13 @@ export interface IAnalyticsQuery {
   spotId?: string | undefined;
 }
 
+/** ngo_free never pays; a paid plan keeps its data while none / trialing / active / past_due (grace), not once canceled. */
+export function subscriptionAllowsData(organization: { plan: string; subscriptionStatus: string }): boolean {
+  return organization.plan === 'ngo_free' || organization.subscriptionStatus !== 'canceled';
+}
+
 export async function analyticsFilter(organizations: IOrganizationRepository, access: IOrganizationAccess, query: IAnalyticsQuery): Promise<IAnalyticsFilter> {
+  if (!subscriptionAllowsData(access.organization)) throw AppError.subscriptionInactive();
   const span = query.to.getTime() - query.from.getTime();
   if (!Number.isFinite(span) || span <= 0 || span > MAX_RANGE_DAYS * 86400000) throw AppError.validation({ to: 'validation.dateRange' });
   const regions = access.organization.plan === 'ngo_free' ? null : await organizations.getRegions(access.organization.id);

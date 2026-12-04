@@ -56,6 +56,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [In-app assistant](docs/features/assistant.md) | released | 0.4.0 | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
 | [Health check-ins and daily jobs](docs/features/health.md) | in-progress | - | Opt-in health consent, a symptom check-in after each session, reminder emails and the daily jobs endpoint - all behind HEALTH_FEATURES_ENABLED. | `GET /v1/features`<br>`PUT /v1/account/health-consent`<br>`DELETE /v1/account/health-consent`<br>`GET /v1/health-follow-ups/pending`<br>`PUT /v1/health-follow-ups/{surfSessionId}`<br>`POST /v1/internal/jobs/daily` |
 | [Organization analytics and exports](docs/features/org-analytics.md) | in-progress | - | Organizations see anonymized aggregates of the sessions in their regions (activity, exposure, spots map, products, pollution, health groups of 5+) and download CSV / GeoJSON exports. | `GET /v1/orgs/{orgSlug}/analytics/summary`<br>`GET /v1/orgs/{orgSlug}/analytics/spots`<br>`GET /v1/orgs/{orgSlug}/analytics/exposure-by-month`<br>`GET /v1/orgs/{orgSlug}/analytics/products`<br>`GET /v1/orgs/{orgSlug}/analytics/pollution`<br>`GET /v1/orgs/{orgSlug}/analytics/health`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson` |
+| [Organization billing](docs/features/billing.md) | in-progress | - | Organization admins subscribe to the pro or enterprise plan through Stripe Checkout, manage it in the Stripe portal; webhooks mirror plan and status; a fake gateway makes the flow clickable without keys. | `GET /v1/orgs/{orgSlug}/billing`<br>`POST /v1/orgs/{orgSlug}/billing/checkout-session`<br>`POST /v1/orgs/{orgSlug}/billing/portal-session`<br>`POST /v1/webhooks/stripe` |
 | [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
@@ -99,6 +100,9 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/orgs/{orgSlug}/analytics/products` | Sessions per product used that day | public | `getAnalyticsProducts` |
 | GET | `/v1/orgs/{orgSlug}/analytics/spots` | Per-spot aggregates with coordinates (map), most active first, max 500 | public | `getAnalyticsSpots` |
 | GET | `/v1/orgs/{orgSlug}/analytics/summary` | Sessions, exposure, active spots, contributors, average crowd | public | `getAnalyticsSummary` |
+| GET | `/v1/orgs/{orgSlug}/billing` | Plan, subscription status, seats, offers and provider mode | public | `getOrganizationBilling` |
+| POST | `/v1/orgs/{orgSlug}/billing/checkout-session` | Start a hosted checkout for a paid plan (admins) | public | `createBillingCheckoutSession` |
+| POST | `/v1/orgs/{orgSlug}/billing/portal-session` | Open the customer portal (admins) | public | `createBillingPortalSession` |
 | GET | `/v1/orgs/{orgSlug}/exports/surf-sessions.csv` | Anonymized sessions as CSV (same columns as the platform export) | public | `exportOrganizationSessionsCsv` |
 | GET | `/v1/orgs/{orgSlug}/exports/surf-sessions.geojson` | Anonymized sessions as a GeoJSON FeatureCollection (points at the spots) | public | `exportOrganizationSessionsGeojson` |
 | POST | `/v1/orgs/{orgSlug}/invites` | Invite an email address (admins); emails a link /org-invite#token= | public | `inviteOrganizationMember` |
@@ -106,6 +110,7 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/orgs/{orgSlug}/members` | Members (any member) and pending invites (admins only, else empty) | public | `listOrganizationMembers` |
 | PATCH | `/v1/orgs/{orgSlug}/members/{userId}` | Change a member role (admins) | public | `changeOrganizationMemberRole` |
 | DELETE | `/v1/orgs/{orgSlug}/members/{userId}` | Remove a member (admins) or leave (self) | public | `removeOrganizationMember` |
+| POST | `/v1/webhooks/stripe` | Stripe webhook (signature-verified, idempotent) | public | `receiveStripeWebhook` |
 
 <!-- AUTO-GENERATED:API:END -->
 
@@ -122,10 +127,12 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
+- Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
 _Added_
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
 - Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
 - Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,
+- Billing (012): GET /v1/orgs/{orgSlug}/billing, admin checkout and portal sessions (Stripe SDK 23.2.0, or a fake
 
 **0.4.0 - 2026-12-04**
 

@@ -11,6 +11,7 @@ const common = {
   '401': err('Not signed in (code UNAUTHENTICATED)'),
   '404': err('Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)'),
   '422': err('Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)'),
+  '402': err('Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)'),
   '429': { $ref: '#/components/responses/RateLimited' },
 };
 const parameters = [

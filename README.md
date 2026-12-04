@@ -88,21 +88,10 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**Unreleased (merged into dev)**
+**0.3.1 - 2026-12-04**
 
 _Fixed_
 - Spot seed (004): one INSERT ... ON CONFLICT DO NOTHING instead of 42 upserts in a transaction, which exceeded the 5 s transaction timeout against Neon (P2028).
-
-**0.3.0 - 2026-12-03**
-
-_Added_
-- Account endpoints (003): register, email verification (resend + confirm, signs in), password reset (request + confirm, revokes sessions), profile update, password change; per-IP and per-email rate limits; no user enumeration.
-- Spots catalog (004): spots table, GET /v1/spots (bbox, accent-insensitive q) and GET /v1/spots/{id}; 42 curated FR/ES/PT/GB spots (`npm run db:seed-spots`, idempotent).
-- Spot forecast (005): GET /v1/spots/{id}/forecast from Open-Meteo marine + weather (5 s timeout), spot_forecasts cache refreshed lazily after 3 h, stale fallback, 503 FORECAST_UNAVAILABLE.
-- Surf sessions API (006): POST /v1/surf-sessions, GET /v1/surf-sessions/mine (keyset), GET and PATCH /v1/surf-sessions/{id}; spot-local times converted to UTC (DST-safe), duration derived, forecast copied at creation, moderation flag rule.
-- Basic CSV export (008): GET /v1/admin/exports/surf-sessions.csv (super admin), streamed, pseudonymized, hour-rounded times, formula-injection guard, export_audits row.
-_Removed_
-- Hello demo slice (004): routes, use cases, docs and the greetings table (migration drop_greetings).
 
 <!-- AUTO-GENERATED:CHANGES:END -->
 

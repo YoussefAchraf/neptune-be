@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
 ### Fixed
 - Spot seed (004): one INSERT ... ON CONFLICT DO NOTHING instead of 42 upserts in a transaction, which exceeded the 5 s transaction timeout against Neon (P2028).
 

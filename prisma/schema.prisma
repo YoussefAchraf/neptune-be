@@ -76,6 +76,7 @@ model User {
   refreshTokens        RefreshToken[]
   emailTokens          EmailToken[]
 
+  moderatorRegions ModeratorRegion[]
   submittedSpots Spot[] @relation("SubmittedSpots")
   verifiedSpots  Spot[] @relation("VerifiedSpots")
 
@@ -178,6 +179,7 @@ model Spot {
   @@index([status, lat, lng])
   @@index([submittedBy])
   @@index([verifiedBy])
+  @@index([status, createdAt]) // moderation queue of pending spots (task 014)
   @@map("spots")
 }
 
@@ -386,4 +388,16 @@ model StripeEvent {
   processedAt DateTime @map("processed_at") @db.Timestamptz(3)
 
   @@map("stripe_events")
+}
+
+// Task 014 (Q-010 c): the coastal areas a moderator reviews - same region model as organizations (Q-006).
+// A moderator without rows sees nothing; super admins see every region.
+model ModeratorRegion {
+  userId        String @map("user_id") @db.Uuid
+  countryCode   String @map("country_code") @db.Char(2)
+  adminAreaCode String @map("admin_area_code") @db.VarChar(10)
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, countryCode, adminAreaCode])
+  @@map("moderator_regions")
 }

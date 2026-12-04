@@ -130,6 +130,12 @@ export class User {
     this.props = { ...next, updatedAt: now };
   }
 
+  /** Platform role change (task 014: moderator assignment). Callers check the actor is a super admin. */
+  changePlatformRole(platformRole: PlatformRole, now: Date): void {
+    if (this.props.platformRole === platformRole) return;
+    this.props = { ...this.props, platformRole, updatedAt: now };
+  }
+
   /** GDPR erasure request (task 013): sign-in stops at once, the daily purge deletes the user 30 days later. Idempotent. */
   requestDeletion(now: Date): void {
     if (this.props.deletionRequestedAt) return;

@@ -11,6 +11,7 @@ import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
 import { billingPaths, billingSchemas } from './billingDocs';
 import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
+import { moderationPaths, moderationSchemas } from './moderationDocs';
 import { organizationPaths, organizationSchemas } from './organizationDocs';
 
 const ERROR_CODE_VALUES = [
@@ -45,6 +46,7 @@ export const swaggerSpec = {
     ...organizationPaths,
     ...analyticsPaths,
     ...billingPaths,
+    ...moderationPaths,
   },
   components: {
     schemas: {
@@ -64,6 +66,7 @@ export const swaggerSpec = {
       ...organizationSchemas,
       ...analyticsSchemas,
       ...billingSchemas,
+      ...moderationSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

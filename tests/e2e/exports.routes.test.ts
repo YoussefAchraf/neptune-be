@@ -23,7 +23,8 @@ it('streams safe CSV without identifiers and records the completed count', async
   expect(lines[1]?.split(',')[0]).toEqual(lines[2]?.split(',')[0]);
   expect(response.text).not.toMatch(/private-user|private-session|second-session/);
   expect(batch).toHaveBeenCalledTimes(3);
-  expect(audit).toHaveBeenCalledWith(userId, new Date(range.from), new Date(range.to), 2);
+  expect(audit).toHaveBeenCalledWith({ userId, organizationId: null, format: 'csv', rowCount: 2,
+    filter: { from: new Date(range.from), to: new Date(range.to), spotId: null, regions: null } });
 });
 
 it('rejects missing authentication, watermen, invalid dates and excess requests', async () => {

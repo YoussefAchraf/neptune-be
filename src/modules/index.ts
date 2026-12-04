@@ -8,7 +8,7 @@ import { createAssistantModule } from './assistantModule';
 import { createAuthModule } from './authModule';
 import { createExportModule } from './exportModule';
 import { createFeaturesModule, createHealthConsentModule, createHealthFollowUpModule, createJobsModule } from './healthCheckInModule';
-import { createAdminOrganizationsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
+import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
 import { createSpotModule } from './spotModule';
 import { createSurfSessionModule } from './surfSessionModule';
 import type { FeatureModuleFactory } from './types';
@@ -27,6 +27,7 @@ export function featureModules(): FeatureModuleFactory[] {
     createJobsModule,
     createAdminOrganizationsModule,
     createOrgsModule,
+    createOrgAnalyticsModule,
     createOrgInvitesModule,
     // createProjectsModule,   <- one line per real feature
   ];

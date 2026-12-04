@@ -28,6 +28,7 @@
     "db:seed": "ts-node scripts/seedDemoUsers.ts",
     "db:seed-spots": "ts-node scripts/seedSpots.ts",
     "db:seed-dev": "ts-node scripts/seedDevUsers.ts",
+    "db:seed-load": "ts-node scripts/seedLoadData.ts",
     "jobs:daily": "node scripts/run-daily-jobs.mjs",
     "docs:export": "ts-node scripts/exportSwagger.ts",
     "docs:readme": "node scripts/docs-readme.mjs",

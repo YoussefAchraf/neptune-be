@@ -55,6 +55,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
 | [In-app assistant](docs/features/assistant.md) | released | 0.4.0 | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
 | [Health check-ins and daily jobs](docs/features/health.md) | in-progress | - | Opt-in health consent, a symptom check-in after each session, reminder emails and the daily jobs endpoint - all behind HEALTH_FEATURES_ENABLED. | `GET /v1/features`<br>`PUT /v1/account/health-consent`<br>`DELETE /v1/account/health-consent`<br>`GET /v1/health-follow-ups/pending`<br>`PUT /v1/health-follow-ups/{surfSessionId}`<br>`POST /v1/internal/jobs/daily` |
+| [Organization analytics and exports](docs/features/org-analytics.md) | in-progress | - | Organizations see anonymized aggregates of the sessions in their regions (activity, exposure, spots map, products, pollution, health groups of 5+) and download CSV / GeoJSON exports. | `GET /v1/orgs/{orgSlug}/analytics/summary`<br>`GET /v1/orgs/{orgSlug}/analytics/spots`<br>`GET /v1/orgs/{orgSlug}/analytics/exposure-by-month`<br>`GET /v1/orgs/{orgSlug}/analytics/products`<br>`GET /v1/orgs/{orgSlug}/analytics/pollution`<br>`GET /v1/orgs/{orgSlug}/analytics/health`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv`<br>`GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson` |
 | [Organizations (tenants)](docs/features/organizations.md) | in-progress | - | Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres. | `POST /v1/admin/organizations`<br>`GET /v1/admin/organizations`<br>`PUT /v1/admin/organizations/{slug}/regions`<br>`GET /v1/orgs/{orgSlug}`<br>`GET /v1/orgs/{orgSlug}/members`<br>`PATCH /v1/orgs/{orgSlug}/members/{userId}`<br>`DELETE /v1/orgs/{orgSlug}/members/{userId}`<br>`POST /v1/orgs/{orgSlug}/invites`<br>`DELETE /v1/orgs/{orgSlug}/invites/{inviteId}`<br>`POST /v1/org-invites/accept` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
@@ -92,6 +93,14 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | POST | `/v1/internal/jobs/daily` | Run the daily jobs (scheduler only) | jobsToken | `runDailyJobs` |
 | POST | `/v1/org-invites/accept` | Join the organization of an invite (signed-in invitee) | public | `acceptOrganizationInvite` |
 | GET | `/v1/orgs/{orgSlug}` | The organization shell: plan, status, regions, seats, my role | public | `getOrganization` |
+| GET | `/v1/orgs/{orgSlug}/analytics/exposure-by-month` | Sessions and exposure minutes per UTC month | public | `getAnalyticsExposureByMonth` |
+| GET | `/v1/orgs/{orgSlug}/analytics/health` | Health check-ins per month (aggregates only) | public | `getAnalyticsHealth` |
+| GET | `/v1/orgs/{orgSlug}/analytics/pollution` | Sessions per visible pollution level and type | public | `getAnalyticsPollution` |
+| GET | `/v1/orgs/{orgSlug}/analytics/products` | Sessions per product used that day | public | `getAnalyticsProducts` |
+| GET | `/v1/orgs/{orgSlug}/analytics/spots` | Per-spot aggregates with coordinates (map), most active first, max 500 | public | `getAnalyticsSpots` |
+| GET | `/v1/orgs/{orgSlug}/analytics/summary` | Sessions, exposure, active spots, contributors, average crowd | public | `getAnalyticsSummary` |
+| GET | `/v1/orgs/{orgSlug}/exports/surf-sessions.csv` | Anonymized sessions as CSV (same columns as the platform export) | public | `exportOrganizationSessionsCsv` |
+| GET | `/v1/orgs/{orgSlug}/exports/surf-sessions.geojson` | Anonymized sessions as a GeoJSON FeatureCollection (points at the spots) | public | `exportOrganizationSessionsGeojson` |
 | POST | `/v1/orgs/{orgSlug}/invites` | Invite an email address (admins); emails a link /org-invite#token= | public | `inviteOrganizationMember` |
 | DELETE | `/v1/orgs/{orgSlug}/invites/{inviteId}` | Revoke a pending invite (admins) | public | `revokeOrganizationInvite` |
 | GET | `/v1/orgs/{orgSlug}/members` | Members (any member) and pending invites (admins only, else empty) | public | `listOrganizationMembers` |
@@ -111,9 +120,12 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 **Unreleased (merged into dev)**
 
+_Changed_
+- Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 _Added_
 - Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
 - Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
+- Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,
 
 **0.4.0 - 2026-12-04**
 

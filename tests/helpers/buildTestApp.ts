@@ -10,6 +10,7 @@ import { InMemoryHealthStore } from './inMemoryHealthStore';
 import { InMemoryOrganizationStore } from './inMemoryOrganizationStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
+import { emptyAnalytics } from './testDoubles';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
 import { buildApp } from '../../src/app';
 import type { IAssistantModel } from '../../src/domain/interfaces/IAssistantModel';
@@ -63,7 +64,7 @@ export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
     assistantModel: options.assistantModel ?? null,
     features: { health: options.healthEnabled ?? true },
     jobsToken: options.jobsToken ?? null,
-    repositories: { organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    repositories: { analytics: emptyAnalytics, organizations, healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {

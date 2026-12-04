@@ -251,6 +251,7 @@ model SurfSession {
 
   @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
   @@index([spotId, startedAt])
+  @@index([startedAt]) // organization analytics and exports scan a date range across spots (task 011)
   @@map("surf_sessions")
 }
 

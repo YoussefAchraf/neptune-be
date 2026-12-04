@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Added
 - In-app assistant (020): GET /v1/assistant and POST /v1/assistant/chat. Answers about Neptune only, with function
   calling over verified spots, spot forecasts and the caller's own sessions; deterministic guard for code and

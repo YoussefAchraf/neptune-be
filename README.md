@@ -53,7 +53,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | Feature | Status | Since | Summary | Endpoints |
 |---|---|---|---|---|
 | [Authentication](docs/features/auth.md) | released | 0.1.0 | Email + password sign-in with httpOnly cookie sessions, rotating refresh tokens stored hashed in Postgres, reuse detection and double-submit CSRF. | `POST /v1/auth/login`<br>`POST /v1/auth/refresh`<br>`POST /v1/auth/logout`<br>`GET /v1/auth/whoami` |
-| [In-app assistant](docs/features/assistant.md) | in-progress | unreleased | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
+| [In-app assistant](docs/features/assistant.md) | released | 0.4.0 | Chat assistant limited to Neptune - spots, forecasts, the caller's own sessions and product facts - with function calling and guardrails. | `GET /v1/assistant`<br>`POST /v1/assistant/chat` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -91,15 +91,10 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**Unreleased (merged into dev)**
+**0.4.0 - 2026-12-04**
 
 _Added_
 - In-app assistant (020): GET /v1/assistant and POST /v1/assistant/chat. Answers about Neptune only, with function
-
-**0.3.1 - 2026-12-04**
-
-_Fixed_
-- Spot seed (004): one INSERT ... ON CONFLICT DO NOTHING instead of 42 upserts in a transaction, which exceeded the 5 s transaction timeout against Neon (P2028).
 
 <!-- AUTO-GENERATED:CHANGES:END -->
 

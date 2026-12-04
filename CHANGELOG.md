@@ -14,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, public GET /v1/features, all behind
   HEALTH_FEATURES_ENABLED (404 when off). POST /v1/internal/jobs/daily (Bearer JOBS_TOKEN): idempotent reminder
   emails 24-48 h after a session and expired token cleanup; `npm run jobs:daily`; manual-only daily workflow.
+- Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
+  roles and invites under /v1/orgs/{orgSlug} (unknown slug and non-member -> same 404), POST
+  /v1/org-invites/accept, invite emails (EN / FR), seat limits per plan (new code SEAT_LIMIT_REACHED), whoami and
+  login return the membership, and forced row level security on tenant tables (withTenant / withRlsBypass).
 
 ## [0.4.0] - 2026-12-04
 

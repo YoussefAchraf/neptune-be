@@ -42,3 +42,6 @@ export class SwitchProbe implements IReadinessProbe {
     return this.up;
   }
 }
+
+/** IMembershipLookup for unit tests of use cases that only show the caller's organization (none by default). */
+export const noMemberships = { findMembershipOf: async (): Promise<null> => null };

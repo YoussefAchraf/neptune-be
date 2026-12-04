@@ -8,12 +8,13 @@
 import { HEALTH_CONSENT_VERSION } from '../../../domain/constants/health';
 import { AppError } from '../../../domain/errors/AppError';
 import type { IClock } from '../../../domain/interfaces/IClock';
+import type { IMembershipLookup } from '../../../domain/interfaces/IOrganizationRepository';
 import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { toCurrentUserView } from '../../auth/queries/GetCurrentUserUseCase';
 import type { ICurrentUserView } from '../../auth/queries/GetCurrentUserUseCase';
 
 export class GrantHealthConsentUseCase {
-  constructor(private readonly users: IUserRepository, private readonly clock: IClock) {}
+  constructor(private readonly users: IUserRepository, private readonly clock: IClock, private readonly memberships: IMembershipLookup) {}
 
   async execute(command: { userId: string; consentVersion: string }): Promise<ICurrentUserView> {
     if (command.consentVersion !== HEALTH_CONSENT_VERSION) throw AppError.validation({ consentVersion: 'validation.consentVersion' });
@@ -21,6 +22,6 @@ export class GrantHealthConsentUseCase {
     if (!user || user.status === 'disabled') throw AppError.unauthenticated('Session no longer valid');
     user.grantHealthConsent(command.consentVersion, this.clock.now());
     await this.users.save(user);
-    return toCurrentUserView(user);
+    return toCurrentUserView(user, await this.memberships.findMembershipOf(user.id));
   }
 }

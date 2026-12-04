@@ -14,6 +14,7 @@ import { PgDailyJobsRepository } from '../infrastructure/repositories/PgDailyJob
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
 import { PgExportRepository } from '../infrastructure/repositories/PgExportRepository';
 import { PgHealthFollowUpRepository } from '../infrastructure/repositories/PgHealthFollowUpRepository';
+import { PgOrganizationRepository } from '../infrastructure/repositories/PgOrganizationRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
@@ -64,6 +65,7 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       cookieSecure: config.auth.cookieSecure,
     },
     repositories: {
+      organizations: new PgOrganizationRepository(database.prisma),
       healthFollowUps: new PgHealthFollowUpRepository(database.prisma),
       dailyJobs: new PgDailyJobsRepository(database.prisma),
       exports: new PgExportRepository(database.prisma),

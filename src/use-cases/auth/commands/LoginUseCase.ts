@@ -10,6 +10,7 @@ import type { ISessionTokens, IssueSessionUseCase } from './IssueSessionUseCase'
 import { AppError } from '../../../domain/errors/AppError';
 import { ERROR_CODES } from '../../../domain/errors/errorCodes';
 import type { ILogger } from '../../../domain/interfaces/ILogger';
+import type { IMembershipLookup } from '../../../domain/interfaces/IOrganizationRepository';
 import type { IPasswordHasher } from '../../../domain/interfaces/IPasswordHasher';
 import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { toCurrentUserView } from '../queries/GetCurrentUserUseCase';
@@ -21,7 +22,7 @@ export interface ILoginCommand {
 }
 
 export interface ILoginResult {
-  /** Same view as GET /whoami so the client gets one user shape (organization joins in task 010). */
+  /** Same view as GET /whoami so the client gets one user shape (with the organization, task 010). */
   user: ICurrentUserView;
   tokens: ISessionTokens;
 }
@@ -36,6 +37,7 @@ export class LoginUseCase {
     private readonly hasher: IPasswordHasher,
     private readonly issueSession: IssueSessionUseCase,
     private readonly logger: ILogger,
+    private readonly memberships: IMembershipLookup,
   ) {}
 
   async execute(command: ILoginCommand): Promise<ILoginResult> {
@@ -51,7 +53,7 @@ export class LoginUseCase {
 
     const tokens = await this.issueSession.execute({ userId: user.id, platformRole: user.platformRole });
     this.logger.info('auth.login', { userId: user.id });
-    return { user: toCurrentUserView(user), tokens };
+    return { user: toCurrentUserView(user, await this.memberships.findMembershipOf(user.id)), tokens };
   }
 }
 

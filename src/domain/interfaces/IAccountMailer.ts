@@ -17,4 +17,6 @@ export interface IAccountMailer {
   sendPasswordReset(message: { to: string; locale: MailLocale; token: string }): Promise<void>;
   /** Daily job (task 009): a consented user's session ended 24-48 h ago without a health check-in: link to /check-in. */
   sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void>;
+  /** Task 010: an organization admin invited this address: link to /org-invite#token=. */
+  sendOrganizationInvite(message: { to: string; locale: MailLocale; organizationName: string; token: string }): Promise<void>;
 }

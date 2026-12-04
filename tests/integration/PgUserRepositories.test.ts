@@ -19,7 +19,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  await database.prisma.$executeRaw`TRUNCATE TABLE health_follow_ups, export_audits, surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
+  await database.prisma.$executeRaw`TRUNCATE TABLE organization_invites, organization_members, organization_regions, organizations, health_follow_ups, export_audits, surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
 });
 
 afterAll(async () => {

@@ -6,6 +6,7 @@
  *          check only fails on real changes.
  */
 import { accountParameters, accountPaths, accountResponses, accountSchemas } from './accountDocs';
+import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
 
 const ERROR_CODE_VALUES = [
@@ -21,6 +22,7 @@ const ERROR_CODE_VALUES = [
   'EMAIL_NOT_VERIFIED',
   'CONSENT_REQUIRED',
   'FORECAST_UNAVAILABLE',
+  'ASSISTANT_UNAVAILABLE',
   'INTERNAL_ERROR',
 ];
 
@@ -31,6 +33,7 @@ export const swaggerSpec = {
   paths: {
     ...authPaths,
     ...accountPaths,
+    ...assistantPaths,
   },
   components: {
     schemas: {
@@ -45,6 +48,7 @@ export const swaggerSpec = {
       },
       ...authSchemas,
       ...accountSchemas,
+      ...assistantSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,

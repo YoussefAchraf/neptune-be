@@ -10,8 +10,10 @@ import type { ISharedDependencies } from './types';
 import type { IAppConfig } from '../config/env';
 import type { IDatabase } from '../infrastructure/database/prismaClient';
 import { createDatabase } from '../infrastructure/database/prismaClient';
+import { PgDailyJobsRepository } from '../infrastructure/repositories/PgDailyJobsRepository';
 import { PgEmailTokenRepository } from '../infrastructure/repositories/PgEmailTokenRepository';
 import { PgExportRepository } from '../infrastructure/repositories/PgExportRepository';
+import { PgHealthFollowUpRepository } from '../infrastructure/repositories/PgHealthFollowUpRepository';
 import { PgRefreshTokenRepository } from '../infrastructure/repositories/PgRefreshTokenRepository';
 import { PgSpotForecastRepository } from '../infrastructure/repositories/PgSpotForecastRepository';
 import { PgSpotReadRepository } from '../infrastructure/repositories/PgSpotReadRepository';
@@ -49,6 +51,8 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
     accountMailer: config.mail.smtp
       ? new SmtpAccountMailer(config.mail.smtp, config.mail.from, config.mail.appBaseUrl)
       : new LogOnlyAccountMailer(logger),
+    features: { health: config.features.health },
+    jobsToken: config.jobsToken,
     clock: new SystemClock(),
     ids: new CryptoIdGenerator(),
     hasher: new BcryptPasswordHasher(),
@@ -60,6 +64,8 @@ export function createProductionDependencies(config: IAppConfig): IProductionDep
       cookieSecure: config.auth.cookieSecure,
     },
     repositories: {
+      healthFollowUps: new PgHealthFollowUpRepository(database.prisma),
+      dailyJobs: new PgDailyJobsRepository(database.prisma),
       exports: new PgExportRepository(database.prisma),
       surfSessions: new PgSurfSessionRepository(database.prisma),
       spotForecasts: new PgSpotForecastRepository(database.prisma),

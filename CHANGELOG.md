@@ -9,6 +9,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
+  /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, public GET /v1/features, all behind
+  HEALTH_FEATURES_ENABLED (404 when off). POST /v1/internal/jobs/daily (Bearer JOBS_TOKEN): idempotent reminder
+  emails 24-48 h after a session and expired token cleanup; `npm run jobs:daily`; manual-only daily workflow.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

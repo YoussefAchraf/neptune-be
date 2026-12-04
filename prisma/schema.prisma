@@ -56,6 +56,7 @@ enum WaterSport {
 model User {
   exportAudits ExportAudit[]
   surfSessions SurfSession[]
+  healthFollowUps HealthFollowUp[]
   id                   String         @id @db.Uuid
   email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
   passwordHash         String         @map("password_hash")
@@ -242,12 +243,36 @@ model SurfSession {
   forecastAtSession Json? @map("forecast_at_session")
   reviewStatus SessionReviewStatus @map("review_status")
   healthReminderSentAt DateTime? @map("health_reminder_sent_at") @db.Timestamptz(3)
+  healthFollowUp HealthFollowUp?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
   @@index([spotId, startedAt])
   @@map("surf_sessions")
+}
+
+// Task 009 (GDPR Art. 9, ADR 0007, Q-008): one symptom report per surf session, only with health consent.
+enum HealthSymptom {
+  otitis
+  gastroenteritis
+  skin_irritation
+  none
+
+  @@map("health_symptom")
+}
+
+model HealthFollowUp {
+  id            String          @id @db.Uuid
+  surfSessionId String          @unique @map("surf_session_id") @db.Uuid
+  userId        String          @map("user_id") @db.Uuid
+  symptoms      HealthSymptom[]
+  reportedAt    DateTime        @map("reported_at") @db.Timestamptz(3)
+  surfSession   SurfSession     @relation(fields: [surfSessionId], references: [id], onDelete: Cascade)
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId]) // consent withdrawal deletes every follow-up of the user
+  @@map("health_follow_ups")
 }
 
 model ExportAudit {

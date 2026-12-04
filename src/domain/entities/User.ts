@@ -130,6 +130,18 @@ export class User {
     this.props = { ...next, updatedAt: now };
   }
 
+  /** Health-data consent (GDPR Art. 9, task 009). Idempotent: the first consent time of a version is kept. */
+  grantHealthConsent(version: string, now: Date): void {
+    if (this.props.healthConsentAt && this.props.healthConsentVersion === version) return;
+    this.props = { ...this.props, healthConsentAt: now, healthConsentVersion: version, updatedAt: now };
+  }
+
+  /** Idempotent. The caller deletes the user's follow-ups in the same request (Q-008 b). */
+  withdrawHealthConsent(now: Date): void {
+    if (!this.props.healthConsentAt) return;
+    this.props = { ...this.props, healthConsentAt: null, healthConsentVersion: null, updatedAt: now };
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -162,6 +174,12 @@ export class User {
   }
   get healthConsentAt(): Date | null {
     return this.props.healthConsentAt;
+  }
+  get healthConsentVersion(): string | null {
+    return this.props.healthConsentVersion;
+  }
+  get deletionRequestedAt(): Date | null {
+    return this.props.deletionRequestedAt;
   }
   get createdAt(): Date {
     return this.props.createdAt;

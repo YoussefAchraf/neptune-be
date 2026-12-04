@@ -8,6 +8,7 @@
 import { accountParameters, accountPaths, accountResponses, accountSchemas } from './accountDocs';
 import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
+import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
 
 const ERROR_CODE_VALUES = [
   'VALIDATION_FAILED',
@@ -34,6 +35,7 @@ export const swaggerSpec = {
     ...authPaths,
     ...accountPaths,
     ...assistantPaths,
+    ...healthPaths,
   },
   components: {
     schemas: {
@@ -49,9 +51,11 @@ export const swaggerSpec = {
       ...authSchemas,
       ...accountSchemas,
       ...assistantSchemas,
+      ...healthSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,
+      ...healthSecuritySchemes,
     },
     parameters: accountParameters,
     responses: {

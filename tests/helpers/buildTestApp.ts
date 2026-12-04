@@ -6,6 +6,7 @@
 import type { Express } from 'express';
 import { FakeAccountMailer } from './fakeAccountMailer';
 import { InMemoryEmailTokenStore } from './inMemoryEmailTokenStore';
+import { InMemoryHealthStore } from './inMemoryHealthStore';
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
 import { FixedClock, SequenceIds, SwitchProbe, fakeHasher, silentLogger } from './testDoubles';
@@ -26,15 +27,25 @@ export interface ITestApp {
   accountMailer: FakeAccountMailer;
   clock: FixedClock;
   probe: SwitchProbe;
+  health: InMemoryHealthStore;
 }
 
-export function buildTestApp(options: { assistantModel?: IAssistantModel } = {}): ITestApp {
+export interface ITestAppOptions {
+  assistantModel?: IAssistantModel;
+  /** HEALTH_FEATURES_ENABLED (default true in tests, so the health routes are reachable). */
+  healthEnabled?: boolean;
+  /** JOBS_TOKEN (default null: the jobs route refuses every call). */
+  jobsToken?: string | null;
+}
+
+export function buildTestApp(options: ITestAppOptions = {}): ITestApp {
   const store = new InMemoryUserStore();
   const refreshTokens = new InMemoryRefreshTokenStore();
   const emailTokens = new InMemoryEmailTokenStore();
   const accountMailer = new FakeAccountMailer();
   const clock = new FixedClock();
   const probe = new SwitchProbe('postgres');
+  const health = new InMemoryHealthStore(store);
   const deps: ISharedDependencies = {
     logger: silentLogger,
     clock,
@@ -47,7 +58,9 @@ export function buildTestApp(options: { assistantModel?: IAssistantModel } = {})
     accountMailer,
     forecastProvider: { fetch: async () => [] },
     assistantModel: options.assistantModel ?? null,
-    repositories: { exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
+    features: { health: options.healthEnabled ?? true },
+    jobsToken: options.jobsToken ?? null,
+    repositories: { healthFollowUps: health, dailyJobs: health, exports: { batch: async () => [], audit: async () => {} }, surfSessions: { create: async () => {}, updateOwned: async () => false, findOwned: async () => null, listOwned: async () => [] }, spotForecasts: { findBySpotId: async () => null, save: async () => {} }, spotReads: { listVerified: async () => [], findVerifiedById: async () => null }, users: store, userReads: store, refreshTokens, emailTokens },
     probes: [probe],
   };
   const app = buildApp(deps, {
@@ -55,5 +68,5 @@ export function buildTestApp(options: { assistantModel?: IAssistantModel } = {})
     requestBodyLimit: '100kb',
     trustProxy: false,
   });
-  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe };
+  return { app, deps, store, refreshTokens, emailTokens, accountMailer, clock, probe, health };
 }

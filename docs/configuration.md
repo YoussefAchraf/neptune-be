@@ -35,6 +35,8 @@ store - never commit `.env`.
 | OPEN_METEO_BASE_URL | now | no | https://api.open-meteo.com | Weather API base URL |
 | OPEN_METEO_MARINE_BASE_URL | now | no | https://marine-api.open-meteo.com | Marine API base URL |
 
+| `HEALTH_FEATURES_ENABLED` | now | no | `false` | Health consent, check-ins and reminder emails (task 009). Every health route answers 404 while false. Keep false in production until the DPIA review (Q-008) |
+| `JOBS_TOKEN` | now | no | - | Bearer token of `POST /v1/internal/jobs/daily` (min 32 characters, constant-time compare). Unset = 401 for every call. Secret store only; also a GitHub Actions secret for the daily workflow |
 | `ASSISTANT_API_KEY` | now | no | - | Generative Language API key for the in-app assistant (task 020). Unset = assistant off. Secret store only. The free tier may not serve users in the EEA, Switzerland or the UK: production needs a paid key |
 | `ASSISTANT_MODEL` | now | no | `gemini-3.5-flash-lite` | Model id; must support function calling (the larger flash model answers in ~40 s on the free tier) |
 | `ASSISTANT_BASE_URL` | now | no | `https://generativelanguage.googleapis.com` | API base URL |

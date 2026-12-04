@@ -49,6 +49,10 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.TOKEN_INVALID, 'Invalid or expired link', 400);
   }
 
+  static consentRequired(): AppError {
+    return new AppError(ERROR_CODES.CONSENT_REQUIRED, 'Health consent required', 403);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

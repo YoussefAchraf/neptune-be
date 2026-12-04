@@ -61,6 +61,10 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.SUBSCRIPTION_INACTIVE, 'The organization subscription is canceled', 402);
   }
 
+  static accountDeleted(): AppError {
+    return new AppError(ERROR_CODES.ACCOUNT_DELETED, 'This account is being deleted', 403);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

@@ -44,7 +44,7 @@ export class RefreshSessionUseCase {
     if (!stored.isUsable(now)) throw AppError.unauthenticated('Expired refresh token');
 
     const user = await this.users.findById(stored.userId);
-    if (!user || user.status === 'disabled') {
+    if (!user || user.status === 'disabled' || user.isDeletionRequested) {
       await this.refreshTokens.revokeFamily(stored.familyId, now);
       throw AppError.unauthenticated('Account unavailable');
     }

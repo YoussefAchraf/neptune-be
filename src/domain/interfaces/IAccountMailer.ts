@@ -19,4 +19,6 @@ export interface IAccountMailer {
   sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void>;
   /** Task 010: an organization admin invited this address: link to /org-invite#token=. */
   sendOrganizationInvite(message: { to: string; locale: MailLocale; organizationName: string; token: string }): Promise<void>;
+  /** Task 013: the account deletion is scheduled; `purgeOn` = ISO calendar day of the final erasure. */
+  sendAccountDeletionScheduled(message: { to: string; locale: MailLocale; displayName: string; purgeOn: string }): Promise<void>;
 }

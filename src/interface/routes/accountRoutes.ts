@@ -8,9 +8,11 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { AppError } from '../../domain/errors/AppError';
 import type { AccountController } from '../controllers/AccountController';
+import { authenticatedUser } from '../middlewares/authenticateMiddleware';
 import { validate, validatedInput } from '../middlewares/validateRequestMiddleware';
-import { changePasswordBodySchema, confirmPasswordResetBodySchema, emailRequestBodySchema, registerBodySchema, tokenBodySchema, updateProfileBodySchema } from '../validation/accountSchemas';
+import { accountDeletionBodySchema, changePasswordBodySchema, confirmPasswordResetBodySchema, emailRequestBodySchema, registerBodySchema, tokenBodySchema, updateProfileBodySchema } from '../validation/accountSchemas';
 import type { EmailRequestBody } from '../validation/accountSchemas';
+import { emptyQuerySchema } from '../validation/organizationSchemas';
 
 export function accountRoutes({ controller, authenticate }: { controller: AccountController; authenticate: RequestHandler }): Router {
   const router = Router();
@@ -36,5 +38,9 @@ export function accountRoutes({ controller, authenticate }: { controller: Accoun
   router.post('/password-reset/confirm', perIp, validate({ body: confirmPasswordResetBodySchema }), (req, res) => controller.confirmPasswordReset(req, res));
   router.patch('/', perIpSignedIn, authenticate, validate({ body: updateProfileBodySchema }), (req, res) => controller.updateProfile(req, res));
   router.put('/password', perIpSignedIn, authenticate, validate({ body: changePasswordBodySchema }), (req, res) => controller.changePassword(req, res));
+  // GDPR (task 013): export 5 per hour per user (account.yaml); deletion checks the password, so it shares the signed-in limit.
+  const perUserExport = rateLimit({ ...options, limit: 5, keyGenerator: (_req, res) => authenticatedUser(res).userId });
+  router.get('/export', perIpSignedIn, authenticate, perUserExport, validate({ query: emptyQuerySchema }), (req, res) => controller.exportData(req, res));
+  router.post('/deletion', perIpSignedIn, authenticate, validate({ body: accountDeletionBodySchema }), (req, res) => controller.requestDeletion(req, res));
   return router;
 }

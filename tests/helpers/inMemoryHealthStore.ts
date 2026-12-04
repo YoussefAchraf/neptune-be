@@ -10,7 +10,7 @@ import type { IHealthFollowUpRepository, IOwnedSessionTimes, IPendingFollowUp } 
 
 export interface ISessionStub {
   id: string;
-  userId: string;
+  userId: string | null;
   spotId: string;
   spotName: string;
   startedAt: Date;
@@ -65,10 +65,11 @@ export class InMemoryHealthStore implements IHealthFollowUpRepository, IDailyJob
   async listReminderCandidates(endedFrom: Date, endedTo: Date, limit: number): Promise<IReminderCandidate[]> {
     const candidates: IReminderCandidate[] = [];
     for (const s of [...this.sessions].sort((a, b) => a.endedAt.getTime() - b.endedAt.getTime())) {
-      if (s.endedAt < endedFrom || s.endedAt > endedTo || s.healthReminderSentAt || this.followUps.has(s.id)) continue;
-      const user = await this.users.findById(s.userId);
+      const userId = s.userId;
+      if (!userId || s.endedAt < endedFrom || s.endedAt > endedTo || s.healthReminderSentAt || this.followUps.has(s.id)) continue;
+      const user = await this.users.findById(userId);
       if (!user?.healthConsentAt || user.status !== 'active' || user.deletionRequestedAt) continue;
-      candidates.push({ surfSessionId: s.id, userId: s.userId, email: user.email, displayName: user.displayName, spotName: s.spotName });
+      candidates.push({ surfSessionId: s.id, userId, email: user.email, displayName: user.displayName, spotName: s.spotName });
     }
     return candidates.slice(0, limit);
   }

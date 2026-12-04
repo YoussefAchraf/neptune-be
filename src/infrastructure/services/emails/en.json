@@ -43,5 +43,15 @@
     ],
     "label": "Join {{organization}}",
     "ignore": "If you did not expect this invitation, you can ignore this email."
+  },
+  "accountDeletion": {
+    "subject": "Your Neptune account will be deleted",
+    "greeting": "Hello {{name}},",
+    "lines": [
+      "We received your request to delete your Neptune account. You are signed out everywhere and can no longer sign in.",
+      "Your profile, health check-ins and organization membership will be erased on {{date}}. Your surf sessions stay in the anonymous statistics, without any link to you."
+    ],
+    "label": "Neptune",
+    "ignore": "If you did not ask for this, reply to this email right away."
   }
 }

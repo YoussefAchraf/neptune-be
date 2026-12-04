@@ -6,7 +6,8 @@
  *          `app.bypass_rls = 'on'`.
  *          - withTenant(prisma, orgId, fn): every org-scoped repository call (members, invites, regions).
  *          - withRlsBypass(prisma, fn): the documented system paths only - slug resolution, the caller's
- *            membership (whoami, access check), super admin lists, invite acceptance by token.
+ *            membership (whoami, access check), super admin lists, invite acceptance by token, the GDPR
+ *            export and erasure purge (task 013).
  * RULES    set_config(..., true) is transaction-local, so the setting can never leak to another request through
  *          the connection pool. A query on these tables outside both scopes returns no rows (proved in
  *          tests/integration/PgOrganizationRepository.test.ts). Superusers and BYPASSRLS roles skip RLS

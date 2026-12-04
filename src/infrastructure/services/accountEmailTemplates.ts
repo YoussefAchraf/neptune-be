@@ -23,7 +23,7 @@ interface IEmailCopy {
   ignore: string;
 }
 
-type CopyKind = 'verify' | 'existing' | 'reset' | 'healthReminder' | 'organizationInvite';
+type CopyKind = 'verify' | 'existing' | 'reset' | 'healthReminder' | 'organizationInvite' | 'accountDeletion';
 
 const COPY: Record<MailLocale, Record<CopyKind, IEmailCopy>> = { fr, en };
 
@@ -64,4 +64,11 @@ export function organizationInviteEmail(locale: MailLocale, organizationName: st
   const copy = COPY[locale].organizationInvite;
   const fill = (value: string): string => value.replaceAll('{{organization}}', organizationName);
   return render({ ...copy, subject: fill(copy.subject), lines: copy.lines.map(fill), label: fill(copy.label) }, link);
+}
+
+/** Task 013: `{{date}}` in the copy is replaced by the purge day (YYYY-MM-DD). */
+export function accountDeletionEmail(locale: MailLocale, displayName: string, purgeOn: string, link: string): IRenderedEmail {
+  const copy = COPY[locale].accountDeletion;
+  const fill = (value: string): string => value.replaceAll('{{date}}', purgeOn);
+  return render({ ...copy, lines: copy.lines.map(fill) }, link, displayName);
 }

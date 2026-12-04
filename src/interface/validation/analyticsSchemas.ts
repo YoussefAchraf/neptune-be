@@ -12,3 +12,7 @@ export const analyticsQuerySchema = z.strictObject({ from: isoDay, to: isoDay, s
 export const orgSlugParamsSchema = z.strictObject({ orgSlug: z.string().min(3).max(50).regex(ORG_SLUG_PATTERN) });
 
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
+
+/** Task 023: the advocacy report covers one calendar year (UTC). */
+export const advocacyQuerySchema = z.strictObject({ year: z.coerce.number().int().min(2000).max(2100) });
+export type AdvocacyQuery = z.infer<typeof advocacyQuerySchema>;

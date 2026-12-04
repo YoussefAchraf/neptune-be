@@ -8,6 +8,7 @@
  *          Index surf_sessions(started_at) serves the range scan (migration 011).
  */
 import { spotRegionSql } from './sessionScope';
+import { BATHING_SEASON_FIRST_MONTH, BATHING_SEASON_LAST_MONTH } from '../../domain/constants/bathingSeason';
 import type {
   IAnalyticsFilter,
   IAnalyticsRepository,
@@ -15,6 +16,8 @@ import type {
   ICountByKey,
   IHealthMonth,
   IMonthAggregate,
+  ISeasonMonth,
+  ISeasonSpot,
   ISpotAggregate,
 } from '../../domain/interfaces/IAnalyticsRepository';
 import type { PrismaClient } from '../../generated/prisma/client';
@@ -28,6 +31,10 @@ function where(filter: IAnalyticsFilter): Prisma.Sql {
 }
 
 const FROM = Prisma.sql`FROM surf_sessions s JOIN spots sp ON sp.id = s.spot_id`;
+/** Task 023: outside the bathing season (UTC calendar months, domain/constants/bathingSeason.ts). */
+const OFF_SEASON = Prisma.sql`EXTRACT(MONTH FROM s.started_at AT TIME ZONE 'UTC') NOT BETWEEN ${BATHING_SEASON_FIRST_MONTH} AND ${BATHING_SEASON_LAST_MONTH}`;
+/** A pollution report a moderator did not reject (tasks 021, 023). */
+const REPORT = Prisma.sql`s.pollution_level <> 'none' AND s.review_status <> 'rejected'`;
 
 export class PgAnalyticsRepository implements IAnalyticsRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -94,5 +101,31 @@ export class PgAnalyticsRepository implements IAnalyticsRepository {
              (count(*) FILTER (WHERE 'none' = ANY (h.symptoms)))::int AS none
       ${FROM} JOIN health_follow_ups h ON h.surf_session_id = s.id
       WHERE ${where(filter)} GROUP BY 1 ORDER BY 1`);
+  }
+
+  async seasonMonths(filter: IAnalyticsFilter): Promise<ISeasonMonth[]> {
+    return this.prisma.$queryRaw<ISeasonMonth[]>(Prisma.sql`
+      SELECT ${MONTH} AS month, count(*)::int AS sessions, coalesce(sum(s.duration_minutes), 0)::int AS "exposureMinutes",
+             (count(*) FILTER (WHERE ${REPORT}))::int AS "pollutionReports",
+             (count(*) FILTER (WHERE ${REPORT} AND 'debris' = ANY (s.pollution_types)))::int AS debris,
+             (count(*) FILTER (WHERE ${REPORT} AND 'chemical' = ANY (s.pollution_types)))::int AS chemical,
+             (count(*) FILTER (WHERE ${REPORT} AND 'bacteriological' = ANY (s.pollution_types)))::int AS bacteriological
+      ${FROM} WHERE ${where(filter)} GROUP BY 1 ORDER BY 1`);
+  }
+
+  async contributorsBySeason(filter: IAnalyticsFilter): Promise<{ inSeason: number; offSeason: number }> {
+    const [row] = await this.prisma.$queryRaw<{ inSeason: number; offSeason: number }[]>(Prisma.sql`
+      SELECT (count(DISTINCT s.user_id) FILTER (WHERE NOT (${OFF_SEASON})))::int AS "inSeason",
+             (count(DISTINCT s.user_id) FILTER (WHERE ${OFF_SEASON}))::int AS "offSeason"
+      ${FROM} WHERE ${where(filter)}`);
+    return row ?? { inSeason: 0, offSeason: 0 };
+  }
+
+  async topOffSeasonSpots(filter: IAnalyticsFilter, limit: number): Promise<ISeasonSpot[]> {
+    return this.prisma.$queryRaw<ISeasonSpot[]>(Prisma.sql`
+      SELECT sp.name, sp.city, sp.country_code AS "countryCode", count(*)::int AS sessions,
+             coalesce(sum(s.duration_minutes), 0)::int AS "exposureMinutes", (count(*) FILTER (WHERE ${REPORT}))::int AS "pollutionReports"
+      ${FROM} WHERE ${where(filter)} AND ${OFF_SEASON}
+      GROUP BY sp.id ORDER BY sessions DESC, sp.name ASC LIMIT ${limit}`);
   }
 }

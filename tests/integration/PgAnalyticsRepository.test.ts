@@ -92,3 +92,24 @@ it('exports only the visible sessions and audits inside the tenant', async () =>
   });
   expect(saved).toMatchObject({ organizationId: orgId, format: 'geojson', rowCount: 3, filters: { from: from.toISOString(), to: to.toISOString(), spotId: hossegor } });
 });
+
+it('splits a year by bathing season for the advocacy report (task 023), rejected reports excluded', async () => {
+  const at = (startedAt: string, userId: string, minutes: number, extra: object = {}) => ({ id: randomUUID(), spotId: biarritz, userId, startedAt: new Date(startedAt),
+    endedAt: new Date(startedAt), durationMinutes: minutes, productsUsed: [], pollutionLevel: 'none' as const, pollutionTypes: [], reviewStatus: 'not_flagged' as const, ...extra });
+  await prisma.surfSession.createMany({ data: [
+    at('1997-01-15T08:00:00Z', surfer, 60, { pollutionLevel: 'high', pollutionTypes: ['debris'] }),
+    at('1997-07-10T08:00:00Z', other, 30, { pollutionLevel: 'low', pollutionTypes: ['chemical'], reviewStatus: 'rejected' }),
+    at('1997-08-01T08:00:00Z', surfer, 45),
+    at('1997-11-02T08:00:00Z', other, 90, { pollutionLevel: 'high', pollutionTypes: ['bacteriological'] }),
+  ] });
+  const year = { from: new Date('1997-01-01T00:00:00Z'), to: new Date('1998-01-01T00:00:00Z'), spotId: biarritz, regions: null };
+  expect(await analytics.seasonMonths(year)).toEqual([
+    { month: '1997-01', sessions: 1, exposureMinutes: 60, pollutionReports: 1, debris: 1, chemical: 0, bacteriological: 0 },
+    { month: '1997-07', sessions: 1, exposureMinutes: 30, pollutionReports: 0, debris: 0, chemical: 0, bacteriological: 0 },
+    { month: '1997-08', sessions: 1, exposureMinutes: 45, pollutionReports: 0, debris: 0, chemical: 0, bacteriological: 0 },
+    { month: '1997-11', sessions: 1, exposureMinutes: 90, pollutionReports: 1, debris: 0, chemical: 0, bacteriological: 1 },
+  ]);
+  expect(await analytics.contributorsBySeason(year)).toEqual({ inSeason: 2, offSeason: 2 });
+  expect(await analytics.topOffSeasonSpots(year, 5)).toEqual([{ name: expect.stringContaining('Biarritz'), city: 'Biarritz', countryCode: 'FR', sessions: 2, exposureMinutes: 150, pollutionReports: 2 }]);
+  expect(await analytics.topOffSeasonSpots({ ...year, regions: [{ countryCode: 'ES', adminAreaCode: '*' }] }, 5)).toEqual([]);
+});

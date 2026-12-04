@@ -57,6 +57,26 @@ export interface IHealthMonth {
   none: number;
 }
 
+/** One UTC month of the advocacy report (task 023). Pollution counts leave out sessions a moderator rejected. */
+export interface ISeasonMonth {
+  month: string;
+  sessions: number;
+  exposureMinutes: number;
+  pollutionReports: number;
+  debris: number;
+  chemical: number;
+  bacteriological: number;
+}
+
+export interface ISeasonSpot {
+  name: string;
+  city: string;
+  countryCode: string;
+  sessions: number;
+  exposureMinutes: number;
+  pollutionReports: number;
+}
+
 export interface IAnalyticsRepository {
   summary(filter: IAnalyticsFilter): Promise<IAnalyticsSummary>;
   /** Most active spots first, at most `limit`. */
@@ -65,4 +85,10 @@ export interface IAnalyticsRepository {
   products(filter: IAnalyticsFilter): Promise<ICountByKey[]>;
   pollution(filter: IAnalyticsFilter): Promise<{ levels: ICountByKey[]; types: ICountByKey[] }>;
   healthByMonth(filter: IAnalyticsFilter): Promise<IHealthMonth[]>;
+  /** Task 023: per UTC month, with pollution reports and types. */
+  seasonMonths(filter: IAnalyticsFilter): Promise<ISeasonMonth[]>;
+  /** Task 023: distinct contributors inside and outside the bathing season. */
+  contributorsBySeason(filter: IAnalyticsFilter): Promise<{ inSeason: number; offSeason: number }>;
+  /** Task 023: spots with the most sessions outside the bathing season, at most `limit`. */
+  topOffSeasonSpots(filter: IAnalyticsFilter, limit: number): Promise<ISeasonSpot[]>;
 }

@@ -7,17 +7,26 @@ import type { Request, Response } from 'express';
 import { streamDownload } from './streamDownload';
 import type { ExportFormat } from '../../domain/interfaces/IExportRepository';
 import type { ExportOrganizationSessionsUseCase } from '../../use-cases/analytics/queries/ExportOrganizationSessionsUseCase';
+import type { GetAdvocacyReportUseCase } from '../../use-cases/analytics/queries/GetAdvocacyReportUseCase';
 import type { AnalyticsSection, GetOrganizationAnalyticsUseCase } from '../../use-cases/analytics/queries/GetOrganizationAnalyticsUseCase';
 import { organizationAccess } from '../middlewares/organizationAccessMiddleware';
 import { validatedInput } from '../middlewares/validateRequestMiddleware';
-import type { AnalyticsQuery } from '../validation/analyticsSchemas';
+import type { AdvocacyQuery, AnalyticsQuery } from '../validation/analyticsSchemas';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 
 const CONTENT_TYPES: Record<ExportFormat, string> = { csv: 'text/csv; charset=utf-8', geojson: 'application/geo+json; charset=utf-8' };
 
 export class AnalyticsController {
-  constructor(private readonly analytics: GetOrganizationAnalyticsUseCase, private readonly exports: ExportOrganizationSessionsUseCase) {}
+  constructor(private readonly analytics: GetOrganizationAnalyticsUseCase, private readonly exports: ExportOrganizationSessionsUseCase,
+    private readonly advocacyReport: GetAdvocacyReportUseCase) {}
+
+  /** Task 023: the yearly advocacy report. */
+  async advocacy(_req: Request, res: Response): Promise<void> {
+    const { year } = validatedInput<AdvocacyQuery>(res, 'query');
+    const report = await this.advocacyReport.execute(organizationAccess(res), year);
+    res.set('Cache-Control', 'private, max-age=60').json({ report: { ...report, generatedAt: report.generatedAt.toISOString() } });
+  }
 
   section(section: AnalyticsSection): Handler {
     return async (_req: Request, res: Response): Promise<void> => {

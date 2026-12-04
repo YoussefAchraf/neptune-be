@@ -52,6 +52,9 @@ export const emptyAnalytics: IAnalyticsRepository = {
   products: async () => [],
   pollution: async () => ({ levels: [], types: [] }),
   healthByMonth: async () => [],
+  seasonMonths: async () => [],
+  contributorsBySeason: async () => ({ inSeason: 0, offSeason: 0 }),
+  topOffSeasonSpots: async () => [],
 };
 
 /** IMembershipLookup for unit tests of use cases that only show the caller's organization (none by default). */

@@ -2327,6 +2327,91 @@
         }
       }
     },
+    "/orgs/{orgSlug}/analytics/advocacy": {
+      "get": {
+        "operationId": "getAdvocacyReport",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Year-round advocacy report: inside vs outside the bathing season (task 023)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in the UTC calendar year. Bathing season = UTC months June to September (a Europe-wide approximation of the national seasons, Directive 2006/7/EC). Pollution reports exclude moderator-rejected sessions. Health halves sum only months with at least 5 reports and are suppressed below 5.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "description": "UTC calendar year, 2020 to the current year",
+            "schema": {
+              "type": "integer",
+              "minimum": 2020
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvocacyReportEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing year, before 2020 or in the future, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/orgs/{orgSlug}/exports/surf-sessions.csv": {
       "get": {
         "operationId": "exportOrganizationSessionsCsv",
@@ -5626,6 +5711,337 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HealthBucket"
+            }
+          }
+        }
+      },
+      "SeasonHalf": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessions",
+          "exposureMinutes",
+          "contributors",
+          "pollutionReports",
+          "types"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contributors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pollutionReports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "types": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "debris",
+              "chemical",
+              "bacteriological"
+            ],
+            "properties": {
+              "debris": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "chemical": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bacteriological": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "HealthHalf": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "suppressed"
+            ],
+            "properties": {
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "suppressed",
+              "reports",
+              "otitis",
+              "gastroenteritis",
+              "skinIrritation",
+              "none"
+            ],
+            "properties": {
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "reports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "otitis": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "gastroenteritis": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skinIrritation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "none": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "AdvocacyReportEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "report"
+        ],
+        "properties": {
+          "report": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "year",
+              "organization",
+              "regions",
+              "bathingSeason",
+              "minGroupSize",
+              "inSeason",
+              "offSeason",
+              "offSeasonShare",
+              "months",
+              "topOffSeasonSpots",
+              "health",
+              "generatedAt"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer"
+              },
+              "organization": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "slug"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                }
+              },
+              "regions": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "countryCode",
+                    "adminAreaCode"
+                  ],
+                  "properties": {
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "adminAreaCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "bathingSeason": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "firstMonth",
+                  "lastMonth"
+                ],
+                "properties": {
+                  "firstMonth": {
+                    "type": "integer",
+                    "enum": [
+                      6
+                    ]
+                  },
+                  "lastMonth": {
+                    "type": "integer",
+                    "enum": [
+                      9
+                    ]
+                  }
+                }
+              },
+              "minGroupSize": {
+                "type": "integer",
+                "enum": [
+                  5
+                ]
+              },
+              "inSeason": {
+                "$ref": "#/components/schemas/SeasonHalf"
+              },
+              "offSeason": {
+                "$ref": "#/components/schemas/SeasonHalf"
+              },
+              "offSeasonShare": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sessions",
+                  "exposure",
+                  "pollutionReports"
+                ],
+                "properties": {
+                  "sessions": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "pollutionReports": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "months": {
+                "type": "array",
+                "minItems": 12,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "month",
+                    "inSeason",
+                    "sessions",
+                    "exposureMinutes",
+                    "pollutionReports"
+                  ],
+                  "properties": {
+                    "month": {
+                      "type": "string"
+                    },
+                    "inSeason": {
+                      "type": "boolean"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "exposureMinutes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pollutionReports": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "topOffSeasonSpots": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "city",
+                    "countryCode",
+                    "sessions",
+                    "exposureMinutes",
+                    "pollutionReports"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "exposureMinutes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pollutionReports": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "health": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "inSeason",
+                  "offSeason"
+                ],
+                "properties": {
+                  "inSeason": {
+                    "$ref": "#/components/schemas/HealthHalf"
+                  },
+                  "offSeason": {
+                    "$ref": "#/components/schemas/HealthHalf"
+                  }
+                }
+              },
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
             }
           }
         }

@@ -1,5 +1,5 @@
 /**
- * SCRIPT   Loads the curated spot catalog without overwriting moderation decisions.
+ * SCRIPT   Loads the curated spot catalog without overwriting moderation decisions (missing spots only).
  */
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -23,11 +23,14 @@ async function main(): Promise<void> {
   const spots = z.array(row).parse(JSON.parse(source));
   const database = createDatabase(loadConfig().databaseUrl);
   try {
-    await database.prisma.$transaction(spots.map(({ verified, ...spot }) => database.prisma.spot.upsert({
-      where: { countryCode_city_name: { countryCode: spot.countryCode, city: spot.city, name: spot.name } },
-      update: {},
-      create: { ...spot, id: randomUUID(), status: verified ? 'verified' : 'pending' },
-    })));
+    // One INSERT ... ON CONFLICT DO NOTHING on (countryCode, city, name): atomic, idempotent, and never
+    // overwrites moderation decisions. One statement instead of one upsert per spot inside a transaction,
+    // which exceeded Prisma's 5 s transaction timeout against a remote database (P2028 on Neon).
+    const { count } = await database.prisma.spot.createMany({
+      data: spots.map(({ verified, ...spot }) => ({ ...spot, id: randomUUID(), status: verified ? 'verified' : 'pending' })),
+      skipDuplicates: true,
+    });
+    process.stdout.write(`Inserted ${String(count)} new spot(s).${String.fromCharCode(10)}`);
     process.stdout.write(`Spot seed completed.${  String.fromCharCode(10)}`);
   } finally {
     await database.disconnect();

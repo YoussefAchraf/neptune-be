@@ -14,6 +14,7 @@ import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvi
 import { createPhotoModule, createSessionPhotoModule } from './photoModule';
 import { createSpotModule } from './spotModule';
 import { createSurfSessionModule } from './surfSessionModule';
+import { createTerminalModule } from './terminalModule';
 import type { FeatureModuleFactory } from './types';
 
 export function featureModules(): FeatureModuleFactory[] {
@@ -39,6 +40,7 @@ export function featureModules(): FeatureModuleFactory[] {
     createStripeWebhookModule,
     createModerationModule,
     createAdminModeratorsModule,
+    createTerminalModule,
     // createProjectsModule,   <- one line per real feature
   ];
 }

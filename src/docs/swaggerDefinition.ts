@@ -16,6 +16,7 @@ import { moderationPaths, moderationSchemas } from './moderationDocs';
 import { organizationPaths, organizationSchemas } from './organizationDocs';
 import { photoPaths, photoSchemas } from './photoDocs';
 import { spotSignalPaths, spotSignalSchemas } from './spotSignalDocs';
+import { terminalPaths } from './terminalDocs';
 
 const ERROR_CODE_VALUES = [
   'VALIDATION_FAILED',
@@ -55,6 +56,7 @@ export const swaggerSpec = {
     ...photoPaths,
     ...logbookPaths,
     ...spotSignalPaths,
+    ...terminalPaths,
   },
   components: {
     schemas: {

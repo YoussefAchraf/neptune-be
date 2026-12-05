@@ -24,7 +24,9 @@ they log becomes visible (anonymously) to the next surfer - a reason to log and 
 ## How it works
 
 - A **pollution report** is a surf session whose `pollution_level` is not `none`. Sessions a moderator
-  **rejected** are never counted (validated and not-yet-reviewed ones are).
+  **rejected** are never counted (validated and not-yet-reviewed ones are). Since task 028, an anonymous
+  **community report** sent from the terminal (docs/features/terminal.md) also counts as a pollution report
+  (recent, 30 days, types) - never as a surf session nor in symptom counts.
 - `GET /spots/signals`: verified spots with at least one report in the last 72 hours (most recent first,
   at most 500) - the map badges.
 - `GET /spots/{spotId}/signal`: recent reports (72 h) and latest report time; over 30 days the sessions
@@ -46,7 +48,8 @@ they log becomes visible (anonymously) to the next surfer - a reason to log and 
 
 ## Data
 
-No new table; the queries use `surf_sessions (spot_id, started_at)` and `health_follow_ups`.
+The queries use `surf_sessions (spot_id, started_at)`, `health_follow_ups` and, since task 028,
+`community_reports (spot_id, created_at)`.
 
 ## Configuration
 

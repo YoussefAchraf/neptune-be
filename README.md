@@ -63,6 +63,7 @@ et-be is the backend of the fs-reustemp full-stack workspace. It exposes a versi
 | [Pollution photos](docs/features/photos.md) | released | 0.5.0 | Session owners attach up to 3 browser-compressed pollution photos (WebP/JPEG, <= 300 kB) stored in Postgres; metadata is stripped, a byte budget caps storage, moderators of the region and super admins can view them. | `POST /v1/surf-sessions/{id}/photos`<br>`GET /v1/surf-sessions/{id}/photos`<br>`GET /v1/photos/{photoId}`<br>`DELETE /v1/photos/{photoId}` |
 | [Spot submissions and moderation](docs/features/moderation.md) | released | 0.5.0 | Signed-in users suggest spots (pending until approved); moderators of a region approve spots and validate or reject flagged pollution reports, without seeing who reported them; super admins assign moderators to regions. | `POST /v1/spots`<br>`GET /v1/spots/submissions`<br>`GET /v1/moderation/scope`<br>`GET /v1/moderation/spots`<br>`POST /v1/moderation/spots/{id}/approve`<br>`POST /v1/moderation/spots/{id}/reject`<br>`GET /v1/moderation/surf-sessions`<br>`POST /v1/moderation/surf-sessions/{id}/validate`<br>`POST /v1/moderation/surf-sessions/{id}/reject`<br>`GET /v1/admin/moderators`<br>`POST /v1/admin/moderators`<br>`PUT /v1/admin/moderators/{userId}/regions` |
 | [Spot water-quality signal](docs/features/spot-signal.md) | released | 0.5.0 | Public, anonymous community signal per verified spot - pollution reported in the last 72 hours, pollution and symptoms over 30 days (symptoms only from 5 reports) - plus the list of spots with recent reports for the map. | `GET /v1/spots/signals`<br>`GET /v1/spots/{spotId}/signal` |
+| [Terminal version (curl)](docs/features/terminal.md) | in-progress | - | The site answers command-line clients with Neptune as text on 80 columns - home, spots, one spot (forecast + water quality), alerts, help, an animated wave - and an anonymous pollution report that shows on the web map at once. | `GET /v1/terminal/`<br>`GET /v1/terminal/spots`<br>`GET /v1/terminal/spots/{spot}`<br>`GET /v1/terminal/signals`<br>`GET /v1/terminal/help`<br>`GET /v1/terminal/wave`<br>`POST /v1/terminal/spots/{spot}/report` |
 
 <!-- AUTO-GENERATED:FEATURES:END -->
 
@@ -137,6 +138,13 @@ Feature pages: [docs/features/](docs/features/). Release history: [CHANGELOG.md]
 | GET | `/v1/surf-sessions/{id}/photos` | Photo metadata of a surf session | public | `listSessionPhotos` |
 | POST | `/v1/surf-sessions/{id}/photos` | Add a pollution photo to my surf session (raw image body) | public | `uploadSessionPhoto` |
 | GET | `/v1/surf-sessions/mine/summary` | My logbook summary | public | `getMyLogbookSummary` |
+| GET | `/v1/terminal/` | Terminal home: name, pitch, commands, live counters | public | `terminalHome` |
+| GET | `/v1/terminal/help` | Help: commands, how to report, options, privacy | public | `terminalHelp` |
+| GET | `/v1/terminal/signals` | Spots with pollution reported in the last 72 hours | public | `terminalSignals` |
+| GET | `/v1/terminal/spots` | Verified spots, numbered by name, with their 72-hour water status | public | `terminalSpots` |
+| GET | `/v1/terminal/spots/{spot}` | One spot: now, 24-hour swell chart, 7-day outlook, water-quality signal | public | `terminalSpot` |
+| POST | `/v1/terminal/spots/{spot}/report` | Anonymous quick pollution report on a verified spot | public | `terminalReport` |
+| GET | `/v1/terminal/wave` | Animated wave, streamed for about 4.5 s (a still frame with color=0) | public | `terminalWave` |
 | POST | `/v1/webhooks/stripe` | Stripe webhook (signature-verified, idempotent) | public | `receiveStripeWebhook` |
 
 <!-- AUTO-GENERATED:API:END -->
@@ -149,6 +157,11 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
+
+**Unreleased (merged into dev)**
+
+_Added_
+- Terminal version (028): /v1/terminal/* text screens for curl (80 columns, ANSI colors, fr / en) - home,
 
 **0.5.0 - 2026-12-05**
 

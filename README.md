@@ -152,6 +152,8 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 
 **0.5.0 - 2026-12-05**
 
+_Security_
+- Photo upload (027): only a non-empty Buffer body reaches the image parsers (controller and use case), closing
 _Changed_
 - Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
 - Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.

@@ -23,11 +23,16 @@ export interface IPhotoUseCases {
   remove: DeletePhotoUseCase;
 }
 
-function declaredType(req: Request): PhotoMimeType {
+/**
+ * The declared image type and the raw body, checked once: only a non-empty Buffer (express.raw) goes further,
+ * never a string, array or object a client could smuggle through another parser.
+ */
+function uploadedImage(req: Request): { mimeType: PhotoMimeType; body: Buffer } {
   const type = (req.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase();
-  const match = PHOTO_MIME_TYPES.find((value) => value === type);
-  if (!match || !Buffer.isBuffer(req.body) || req.body.length === 0) throw AppError.validation({ photo: 'validation.photoType' });
-  return match;
+  const mimeType = PHOTO_MIME_TYPES.find((value) => value === type);
+  const body: unknown = req.body;
+  if (!mimeType || !(body instanceof Buffer) || body.length === 0) throw AppError.validation({ photo: 'validation.photoType' });
+  return { mimeType, body };
 }
 
 export class PhotoController {
@@ -35,8 +40,8 @@ export class PhotoController {
 
   async upload(req: Request, res: Response): Promise<void> {
     const { id } = validatedInput<SessionPhotosParams>(res, 'params');
-    const mimeType = declaredType(req);
-    const photo = await this.useCases.upload.execute(authenticatedUser(res), id, mimeType, req.body as Buffer);
+    const { mimeType, body } = uploadedImage(req);
+    const photo = await this.useCases.upload.execute(authenticatedUser(res), id, mimeType, body);
     res.status(201).json({ photo: presentPhoto(photo) });
   }
 

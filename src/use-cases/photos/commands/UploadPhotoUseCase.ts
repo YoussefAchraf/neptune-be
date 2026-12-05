@@ -25,6 +25,8 @@ export class UploadPhotoUseCase {
     private readonly clock: IClock, private readonly logger: ILogger, private readonly budgetBytes: number) {}
 
   async execute(actor: IAccessTokenClaims, surfSessionId: string, mimeType: PhotoMimeType, body: Buffer): Promise<IPhotoMeta> {
+    // Defence in depth: the parsers below index bytes, so anything but a Buffer is refused before them.
+    if (!(body instanceof Buffer)) throw AppError.validation({ photo: 'validation.photoType' });
     if (!(await this.sessions.findOwned(actor.userId, surfSessionId))) throw AppError.notFound('Surf session');
     const image = inspectImage(body, mimeType);
     if (!image) throw AppError.validation({ photo: 'validation.photoFormat' });

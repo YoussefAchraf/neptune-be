@@ -32,7 +32,8 @@ function uploadedImage(req: Request): { mimeType: PhotoMimeType; body: Buffer } 
   const mimeType = PHOTO_MIME_TYPES.find((value) => value === type);
   const body: unknown = req.body;
   if (!mimeType || !(body instanceof Buffer) || body.length === 0) throw AppError.validation({ photo: 'validation.photoType' });
-  return { mimeType, body };
+  // A fresh view over the same bytes (no copy): what reaches the parsers is our Buffer, not the request value.
+  return { mimeType, body: Buffer.from(body.buffer, body.byteOffset, body.length) };
 }
 
 export class PhotoController {

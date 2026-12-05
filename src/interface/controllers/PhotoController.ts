@@ -31,7 +31,10 @@ function uploadedImage(req: Request): { mimeType: PhotoMimeType; body: Buffer } 
   const type = (req.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase();
   const mimeType = PHOTO_MIME_TYPES.find((value) => value === type);
   const body: unknown = req.body;
-  if (!mimeType || !(body instanceof Buffer) || body.length === 0) throw AppError.validation({ photo: 'validation.photoType' });
+  // Explicit string / array refusal first (the shapes a query-string or JSON parser could produce), then Buffer.
+  if (!mimeType || typeof body === 'string' || Array.isArray(body) || !(body instanceof Buffer) || body.length === 0) {
+    throw AppError.validation({ photo: 'validation.photoType' });
+  }
   // A fresh view over the same bytes (no copy): what reaches the parsers is our Buffer, not the request value.
   return { mimeType, body: Buffer.from(body.buffer, body.byteOffset, body.length) };
 }

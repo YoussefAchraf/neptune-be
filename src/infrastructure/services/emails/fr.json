@@ -24,5 +24,34 @@
     ],
     "label": "Choisir un nouveau mot de passe",
     "ignore": "Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé."
+  },
+  "healthReminder": {
+    "subject": "Comment vous sentiez-vous après votre session ? - Neptune",
+    "greeting": "Bonjour {{name}},",
+    "lines": [
+      "Vous avez noté une session sur Neptune hier. Comment vous sentiez-vous ensuite ? Votre réponse (30 secondes) aide à relier qualité de l’eau et santé des pratiquants.",
+      "Vous avez accepté de partager ces informations de santé ; vous pouvez retirer votre consentement à tout moment dans votre compte."
+    ],
+    "label": "Répondre au suivi",
+    "ignore": "Si tout allait bien, répondez « aucun symptôme ». Pour ne plus recevoir ces rappels, retirez le consentement santé dans votre compte."
+  },
+  "organizationInvite": {
+    "subject": "Invitation à rejoindre {{organization}} sur Neptune",
+    "lines": [
+      "Vous êtes invité·e à rejoindre {{organization}} sur Neptune, le carnet de session qui partage les observations sur la qualité de l’eau avec les associations.",
+      "Connectez-vous (ou créez votre compte avec cette adresse e-mail), puis ouvrez le lien ci-dessous. Il est valable 7 jours."
+    ],
+    "label": "Rejoindre {{organization}}",
+    "ignore": "Si vous n’attendiez pas cette invitation, ignorez cet e-mail."
+  },
+  "accountDeletion": {
+    "subject": "Votre compte Neptune va être supprimé",
+    "greeting": "Bonjour {{name}},",
+    "lines": [
+      "Nous avons bien reçu votre demande de suppression de compte Neptune. Vous êtes déconnecté partout et ne pouvez plus vous connecter.",
+      "Votre profil, vos suivis santé et votre appartenance à une organisation seront effacés le {{date}}. Vos sessions restent dans les statistiques anonymes, sans aucun lien avec vous."
+    ],
+    "label": "Neptune",
+    "ignore": "Si vous n’êtes pas à l’origine de cette demande, répondez immédiatement à cet e-mail."
   }
 }

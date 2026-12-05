@@ -36,7 +36,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.prisma.$executeRaw`TRUNCATE TABLE export_audits, surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
+  await database.prisma.$executeRaw`TRUNCATE TABLE session_photos, moderator_regions, organization_invites, organization_members, organization_regions, organizations, health_follow_ups, export_audits, surf_sessions, spot_forecasts, spots, email_tokens, refresh_tokens, users`;
 });
 
 describe('PgRefreshTokenRepository', () => {

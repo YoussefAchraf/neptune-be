@@ -2,7 +2,8 @@
  * LAYER    interface/middlewares
  * ROLE     The ONE place that turns errors into HTTP responses: { error, code, details? }
  *          (contracts/conventions.md section 2). Mounted LAST in app.ts.
- * RULES    AppError -> its status/code/details. Malformed JSON -> 400 VALIDATION_FAILED. Anything else is a
+ * RULES    AppError -> its status/code/details. Malformed JSON -> 400 VALIDATION_FAILED. Body above a parser
+ *          limit -> 413 PAYLOAD_TOO_LARGE. Anything else is a
  *          bug or an outage: log it with the request context, answer a generic 500 INTERNAL_ERROR
  *          and never leak the message or stack. Express 5 forwards rejected async handlers here.
  */
@@ -15,6 +16,10 @@ function isMalformedJson(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { type?: string }).type === 'entity.parse.failed';
 }
 
+function isTooLarge(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { type?: string }).type === 'entity.too.large';
+}
+
 export function errorHandlerMiddleware(deps: { logger: ILogger }): ErrorRequestHandler {
   return (error: unknown, req: Request, res: Response, _next: NextFunction): void => {
     if (error instanceof AppError) {
@@ -24,6 +29,10 @@ export function errorHandlerMiddleware(deps: { logger: ILogger }): ErrorRequestH
     }
     if (isMalformedJson(error)) {
       res.status(400).json({ error: 'Malformed JSON body', code: ERROR_CODES.VALIDATION_FAILED });
+      return;
+    }
+    if (isTooLarge(error)) {
+      res.status(413).json({ error: 'The request body is too large', code: ERROR_CODES.PAYLOAD_TOO_LARGE });
       return;
     }
     deps.logger.error('request.failed', {

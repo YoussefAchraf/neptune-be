@@ -20,6 +20,7 @@ export const updateProfileBodySchema = z.strictObject({
   preferredSport: z.enum(WATER_SPORTS).nullable().optional(),
   homeRegion: z.string().max(100).nullable().optional(),
 }).refine((body) => Object.values(body).some((value) => value !== undefined), 'At least one profile field is required');
+export const accountDeletionBodySchema = z.strictObject({ password: z.string().min(1).max(128) });
 export const changePasswordBodySchema = z.strictObject({ currentPassword: z.string().min(1).max(128), newPassword });
 
 export type RegisterBody = z.infer<typeof registerBodySchema>;
@@ -28,3 +29,4 @@ export type TokenBody = z.infer<typeof tokenBodySchema>;
 export type ConfirmPasswordResetBody = z.infer<typeof confirmPasswordResetBodySchema>;
 export type UpdateProfileBody = z.infer<typeof updateProfileBodySchema>;
 export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
+export type AccountDeletionBody = z.infer<typeof accountDeletionBodySchema>;

@@ -17,8 +17,9 @@ afterAll(async () => {
 
 it('writes an export audit with UTC filters and completed row count', async () => {
   await database.prisma.user.create({ data: { id: actor, email: 'export-audit@example.test', displayName: 'Export Audit', passwordHash: 'test' } });
-  expect(await repository.batch(from, to)).toEqual([]);
-  await repository.audit(actor, from, to, 3);
+  const filter = { from, to, spotId: null, regions: null };
+  expect(await repository.batch(filter)).toEqual([]);
+  await repository.audit({ userId: actor, organizationId: null, format: 'csv', filter, rowCount: 3 });
   expect(await database.prisma.exportAudit.findFirst({ where: { userId: actor } })).toMatchObject({ format: 'csv', rowCount: 3,
     filters: { from: from.toISOString(), to: to.toISOString() } });
 });

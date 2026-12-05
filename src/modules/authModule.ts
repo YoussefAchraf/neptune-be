@@ -25,10 +25,10 @@ export const createAuthModule: FeatureModuleFactory = (deps) => {
     deps.authSettings.refreshTokenTtlMs,
   );
   const controller = new AuthController(
-    new LoginUseCase(users, deps.hasher, issueSession, deps.logger),
+    new LoginUseCase(users, deps.hasher, issueSession, deps.logger, deps.repositories.organizations),
     new RefreshSessionUseCase(refreshTokens, users, deps.secureTokens, issueSession, deps.clock, deps.logger),
     new LogoutUseCase(refreshTokens, deps.secureTokens, deps.clock, deps.logger),
-    new GetCurrentUserUseCase(userReads),
+    new GetCurrentUserUseCase(userReads, deps.repositories.organizations),
     {
       secure: deps.authSettings.cookieSecure,
       refreshCookiePath: deps.authSettings.refreshCookiePath,

@@ -8,15 +8,17 @@ import type { ChangePasswordUseCase } from '../../use-cases/account/commands/Cha
 import type { ConfirmEmailVerificationUseCase } from '../../use-cases/account/commands/ConfirmEmailVerificationUseCase';
 import type { ConfirmPasswordResetUseCase } from '../../use-cases/account/commands/ConfirmPasswordResetUseCase';
 import type { RegisterUseCase } from '../../use-cases/account/commands/RegisterUseCase';
+import type { RequestAccountDeletionUseCase } from '../../use-cases/account/commands/RequestAccountDeletionUseCase';
 import type { RequestPasswordResetUseCase } from '../../use-cases/account/commands/RequestPasswordResetUseCase';
 import type { ResendEmailVerificationUseCase } from '../../use-cases/account/commands/ResendEmailVerificationUseCase';
 import type { UpdateProfileUseCase } from '../../use-cases/account/commands/UpdateProfileUseCase';
+import type { ExportAccountDataUseCase } from '../../use-cases/account/queries/ExportAccountDataUseCase';
 import { authenticatedUser } from '../middlewares/authenticateMiddleware';
 import { validatedInput } from '../middlewares/validateRequestMiddleware';
 import { presentCurrentUser } from '../presenters/CurrentUserPresenter';
-import { setSessionCookies } from '../sessionCookies';
+import { clearSessionCookies, setSessionCookies } from '../sessionCookies';
 import type { IAuthCookieSettings } from '../sessionCookies';
-import type { ChangePasswordBody, ConfirmPasswordResetBody, EmailRequestBody, RegisterBody, TokenBody, UpdateProfileBody } from '../validation/accountSchemas';
+import type { AccountDeletionBody, ChangePasswordBody, ConfirmPasswordResetBody, EmailRequestBody, RegisterBody, TokenBody, UpdateProfileBody } from '../validation/accountSchemas';
 
 interface IAccountCommands {
   register: RegisterUseCase;
@@ -26,6 +28,8 @@ interface IAccountCommands {
   confirmPasswordReset: ConfirmPasswordResetUseCase;
   updateProfile: UpdateProfileUseCase;
   changePassword: ChangePasswordUseCase;
+  exportData: ExportAccountDataUseCase;
+  requestDeletion: RequestAccountDeletionUseCase;
 }
 
 const ACCEPTED = { status: 'accepted' } as const;
@@ -77,5 +81,26 @@ export class AccountController {
     const tokens = await this.commands.changePassword.execute({ userId, ...body });
     setSessionCookies(res, tokens, this.cookies);
     res.status(204).end();
+  }
+
+  /** GDPR export (task 013): a JSON attachment, never cached. */
+  async exportData(_req: Request, res: Response): Promise<void> {
+    const { userId } = authenticatedUser(res);
+    const data = await this.commands.exportData.execute(userId);
+    res
+      .status(200)
+      .set('Cache-Control', 'no-store')
+      .set('Content-Disposition', 'attachment; filename="neptune-account-export.json"')
+      .json({ ...data, user: presentCurrentUser(data.user).user });
+  }
+
+  /** GDPR erasure request (task 013): 202, cookies cleared; the email language follows Accept-Language. */
+  async requestDeletion(req: Request, res: Response): Promise<void> {
+    const body = validatedInput<AccountDeletionBody>(res, 'body');
+    const { userId } = authenticatedUser(res);
+    const locale = req.acceptsLanguages('fr', 'en') === 'en' ? 'en' : 'fr';
+    await this.commands.requestDeletion.execute({ userId, password: body.password, locale });
+    clearSessionCookies(res, this.cookies);
+    res.status(202).json({ status: 'accepted' });
   }
 }

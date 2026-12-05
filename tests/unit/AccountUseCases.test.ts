@@ -15,7 +15,7 @@ import { FakeAccountMailer } from '../helpers/fakeAccountMailer';
 import { InMemoryEmailTokenStore } from '../helpers/inMemoryEmailTokenStore';
 import { InMemoryRefreshTokenStore } from '../helpers/inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from '../helpers/inMemoryUserStore';
-import { FixedClock, SequenceIds, fakeHasher, silentLogger } from '../helpers/testDoubles';
+import { FixedClock, SequenceIds, fakeHasher, noMemberships, silentLogger } from '../helpers/testDoubles';
 
 const PASSWORD = 'long-enough-pass';
 
@@ -48,7 +48,7 @@ function kit() {
     confirmEmail: new ConfirmEmailVerificationUseCase(emailTokens, users, secureTokens, issueSession, clock, silentLogger),
     requestReset: new RequestPasswordResetUseCase(users, issueEmailToken, mailer, silentLogger),
     confirmReset: new ConfirmPasswordResetUseCase(emailTokens, users, refreshTokens, secureTokens, fakeHasher, clock, silentLogger),
-    updateProfile: new UpdateProfileUseCase(users, clock),
+    updateProfile: new UpdateProfileUseCase(users, clock, noMemberships),
     changePassword: new ChangePasswordUseCase(users, refreshTokens, fakeHasher, issueSession, clock, silentLogger),
   };
 }

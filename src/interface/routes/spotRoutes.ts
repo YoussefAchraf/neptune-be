@@ -1,6 +1,6 @@
 /**
  * LAYER    interface/routes
- * ROLE     Public spot catalog endpoints.
+ * ROLE     Public spot catalog endpoints, and the community water-quality signal (task 021).
  */
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -19,7 +19,9 @@ export function spotRoutes(controller: SpotController): Router {
     handler: (_req, _res, next) => next(AppError.rateLimited()),
   });
   router.get('/', spotRateLimit, validate({ query: spotsQuerySchema }), (req, res) => controller.list(req, res));
+  router.get('/signals', spotRateLimit, validate({ query: emptySpotQuerySchema }), (req, res) => controller.signals(req, res));
   router.get('/:spotId', spotRateLimit, validate({ params: spotParamsSchema, query: emptySpotQuerySchema }), (req, res) => controller.detail(req, res));
   router.get('/:spotId/forecast', spotRateLimit, validate({ params: spotParamsSchema, query: emptySpotQuerySchema }), (req, res) => controller.forecast(req, res));
+  router.get('/:spotId/signal', spotRateLimit, validate({ params: spotParamsSchema, query: emptySpotQuerySchema }), (req, res) => controller.signal(req, res));
   return router;
 }

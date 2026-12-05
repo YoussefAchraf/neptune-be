@@ -7,7 +7,7 @@
  */
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-import { alreadyRegisteredEmail, passwordResetEmail, verificationEmail } from './accountEmailTemplates';
+import { accountDeletionEmail, alreadyRegisteredEmail, healthReminderEmail, organizationInviteEmail, passwordResetEmail, verificationEmail } from './accountEmailTemplates';
 import type { IRenderedEmail } from './accountEmailTemplates';
 import type { IAccountMailer, MailLocale } from '../../domain/interfaces/IAccountMailer';
 
@@ -45,6 +45,19 @@ export class SmtpAccountMailer implements IAccountMailer {
 
   async sendPasswordReset(message: { to: string; locale: MailLocale; token: string }): Promise<void> {
     await this.send(message.to, passwordResetEmail(message.locale, `${this.appBaseUrl}/reset-password#token=${message.token}`));
+  }
+
+  async sendHealthReminder(message: { to: string; locale: MailLocale; displayName: string }): Promise<void> {
+    await this.send(message.to, healthReminderEmail(message.locale, message.displayName, `${this.appBaseUrl}/check-in`));
+  }
+
+  async sendOrganizationInvite(message: { to: string; locale: MailLocale; organizationName: string; token: string }): Promise<void> {
+    const link = `${this.appBaseUrl}/org-invite#token=${encodeURIComponent(message.token)}`;
+    await this.send(message.to, organizationInviteEmail(message.locale, message.organizationName, link));
+  }
+
+  async sendAccountDeletionScheduled(message: { to: string; locale: MailLocale; displayName: string; purgeOn: string }): Promise<void> {
+    await this.send(message.to, accountDeletionEmail(message.locale, message.displayName, message.purgeOn, `${this.appBaseUrl}/`));
   }
 
   private async send(to: string, email: IRenderedEmail): Promise<void> {

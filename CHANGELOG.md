@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-05
+
 ### Added
 - Terminal at the backend root (030): curl on the backend URL gets the terminal screens (/, /spots, /spots/{spot},
   /signals, /help, /wave, POST /spots/{spot}/report) - the frontend is a Render static site and cannot route by

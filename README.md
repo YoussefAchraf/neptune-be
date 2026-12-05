@@ -158,6 +158,11 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
+**Unreleased (merged into dev)**
+
+_Added_
+- Terminal at the backend root (030): curl on the backend URL gets the terminal screens (/, /spots, /spots/{spot},
+
 **0.6.0 - 2026-12-05**
 
 _Added_

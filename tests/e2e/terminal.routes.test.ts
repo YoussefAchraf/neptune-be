@@ -111,3 +111,32 @@ it('keeps the JSON API untouched: CSRF still guards the other routes', async () 
   const { app } = arrange();
   await request(app).post('/v1/spots').send({}).expect(403);
 });
+
+describe('at the backend site root (task 030)', () => {
+  it('serves the screens to curl and the report without CSRF', async () => {
+    const { app, deps } = arrange();
+    const add = jest.spyOn(deps.repositories.spotSignals, 'addCommunityReport');
+    expect(expectText(await request(app).get('/').set('Host', 'neptune-backend.example').expect(200))).toContain('neptune-backend.example/spots/<spot>/report');
+    expect(expectText(await request(app).get('/spots/2').query({ color: '0' }).expect(200))).toContain('2. GRANDE PLAGE');
+    await request(app).post('/spots/2/report').type('form').send('type=debris').expect(201);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(expectText(await request(app).get('/quiz').expect(404))).toContain("n'existe pas");
+  });
+
+  it('sends a browser to the matching web page, and keeps the text when APP_BASE_URL is still local', async () => {
+    const { app } = arrange();
+    const home = await request(app).get('/').set('Accept', 'text/html').set('Host', 'localhost:4000').expect(302);
+    expect(home.headers['location']).toBe('http://localhost:3000/');
+    const spot = await request(app).get('/spots/grande-plage').set('Accept', 'text/html').set('Host', 'localhost:4000').expect(302);
+    expect(spot.headers['location']).toBe(`http://localhost:3000/spots/${spots[0]!.id}`);
+    expect((await request(app).get('/signals').set('Accept', 'text/html').set('Host', 'localhost').expect(302)).headers['location']).toBe('http://localhost:3000/map');
+    expectText(await request(app).get('/').set('Accept', 'text/html').set('Host', 'neptune-backend.example').expect(200));
+  });
+
+  it('leaves the API alone: /v1 keeps its JSON 404 and its CSRF check, /health still answers', async () => {
+    const { app } = arrange();
+    expect((await request(app).get('/v1/nope').expect(404)).body).toMatchObject({ code: 'NOT_FOUND' });
+    await request(app).post('/v1/spots').send({}).expect(403);
+    await request(app).get('/health').expect(200);
+  });
+});

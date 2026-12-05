@@ -43,3 +43,31 @@ export function terminalRoutes(controller: TerminalController): Router {
   router.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => controller.handleError(error, req, res, next));
   return router;
 }
+
+/** A browser asks for text/html; curl and the other command-line clients do not. */
+function wantsHtml(req: express.Request): boolean {
+  return /text\/html/i.test(req.get('Accept') ?? '');
+}
+
+/**
+ * Task 030: the terminal version at the SITE ROOT of the backend (mounted after every /v1 module), for a host
+ * that cannot route by client - the frontend is a Render static site. Command-line clients get the same
+ * screens as /v1/terminal/*; a browser is redirected to the matching web page (appBaseUrl), so a person and
+ * the jury can both use the backend URL. Paths under /v1 are never touched (the API keeps its JSON 404).
+ */
+export function terminalSiteRoutes(controller: TerminalController, appBaseUrl: string): Router {
+  const site = Router();
+  const terminal = terminalRoutes(controller);
+  site.use(async (req, res, next) => {
+    if (req.path === '/v1' || req.path.startsWith('/v1/')) {
+      next('router');
+      return;
+    }
+    if (wantsHtml(req) && controller.canRedirect(req, appBaseUrl)) {
+      await controller.toWeb(req, res, appBaseUrl);
+      return;
+    }
+    terminal(req, res, next);
+  });
+  return site;
+}

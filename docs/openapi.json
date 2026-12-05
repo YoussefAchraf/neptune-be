@@ -4238,6 +4238,549 @@
           }
         }
       }
+    },
+    "/terminal/": {
+      "get": {
+        "operationId": "terminalHome",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Terminal home: name, pitch, commands, live counters",
+        "description": "The frontend nginx sends a command-line client (curl, wget, HTTPie...) that does not accept text/html here: <site>/<path> becomes /v1/terminal/<path>.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/spots": {
+      "get": {
+        "operationId": "terminalSpots",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Verified spots, numbered by name, with their 72-hour water status",
+        "description": "Same catalog as GET /v1/spots.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/spots/{spot}": {
+      "get": {
+        "operationId": "terminalSpot",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "One spot: now, 24-hour swell chart, 7-day outlook, water-quality signal",
+        "description": "Forecast skipped after 4 s (the screen says so), so the answer stays under 10 s.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Number in the /spots list, slug of the name, or spot id"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/signals": {
+      "get": {
+        "operationId": "terminalSignals",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Spots with pollution reported in the last 72 hours",
+        "description": "Same data as GET /v1/spots/signals.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/help": {
+      "get": {
+        "operationId": "terminalHelp",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Help: commands, how to report, options, privacy",
+        "description": "",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/wave": {
+      "get": {
+        "operationId": "terminalWave",
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Animated wave, streamed for about 4.5 s (a still frame with color=0)",
+        "description": "",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The screen, 80 columns",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/spots/{spot}/report": {
+      "post": {
+        "operationId": "terminalReport",
+        "tags": [
+          "terminal"
+        ],
+        "security": [],
+        "summary": "Anonymous quick pollution report on a verified spot",
+        "description": "curl -d \"type=debris\". Types debris, chemical, bacteriological (French words accepted), several with commas. No CSRF (no session is read), 5 per 10 minutes per client. Counted at once in the spot water-quality signal (map, spot page, terminal). No user, IP address or text stored; purged after 90 days.",
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Number in the /spots list, slug of the name, or spot id"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            },
+            "description": "Screen language (default fr, or en from Accept-Language)"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 = no ANSI colors"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "example": "debris,chemical"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Receipt and the updated signal",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown path or spot (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown pollution type (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (text screen)",
+            "content": {
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

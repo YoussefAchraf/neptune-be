@@ -1,8 +1,8 @@
 ---
 feature: moderation
 title: Spot submissions and moderation
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 014
 summary: Signed-in users suggest spots (pending until approved); moderators of a region approve spots and validate or reject flagged pollution reports, without seeing who reported them; super admins assign moderators to regions.
 endpoints: POST /v1/spots, GET /v1/spots/submissions, GET /v1/moderation/scope, GET /v1/moderation/spots, POST /v1/moderation/spots/{id}/approve, POST /v1/moderation/spots/{id}/reject, GET /v1/moderation/surf-sessions, POST /v1/moderation/surf-sessions/{id}/validate, POST /v1/moderation/surf-sessions/{id}/reject, GET /v1/admin/moderators, POST /v1/admin/moderators, PUT /v1/admin/moderators/{userId}/regions

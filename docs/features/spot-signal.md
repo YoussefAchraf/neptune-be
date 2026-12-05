@@ -1,8 +1,8 @@
 ---
 feature: spot-signal
 title: Spot water-quality signal
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 021
 summary: Public, anonymous community signal per verified spot - pollution reported in the last 72 hours, pollution and symptoms over 30 days (symptoms only from 5 reports) - plus the list of spots with recent reports for the map.
 endpoints: GET /v1/spots/signals, GET /v1/spots/{spotId}/signal

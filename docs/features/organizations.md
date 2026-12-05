@@ -1,8 +1,8 @@
 ---
 feature: organizations
 title: Organizations (tenants)
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 010
 summary: Associations and companies get a tenant (plan, regions, seats); admins invite analysts by email; members share the organization shell; row level security isolates tenants in Postgres.
 endpoints: POST /v1/admin/organizations, GET /v1/admin/organizations, PUT /v1/admin/organizations/{slug}/regions, GET /v1/orgs/{orgSlug}, GET /v1/orgs/{orgSlug}/members, PATCH /v1/orgs/{orgSlug}/members/{userId}, DELETE /v1/orgs/{orgSlug}/members/{userId}, POST /v1/orgs/{orgSlug}/invites, DELETE /v1/orgs/{orgSlug}/invites/{inviteId}, POST /v1/org-invites/accept

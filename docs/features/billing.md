@@ -1,8 +1,8 @@
 ---
 feature: billing
 title: Organization billing
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 012
 summary: Organization admins subscribe to the pro or enterprise plan through Stripe Checkout, manage it in the Stripe portal; webhooks mirror plan and status; a fake gateway makes the flow clickable without keys.
 endpoints: GET /v1/orgs/{orgSlug}/billing, POST /v1/orgs/{orgSlug}/billing/checkout-session, POST /v1/orgs/{orgSlug}/billing/portal-session, POST /v1/webhooks/stripe

@@ -1,8 +1,8 @@
 ---
 feature: photos
 title: Pollution photos
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 015
 summary: Session owners attach up to 3 browser-compressed pollution photos (WebP/JPEG, <= 300 kB) stored in Postgres; metadata is stripped, a byte budget caps storage, moderators of the region and super admins can view them.
 endpoints: POST /v1/surf-sessions/{id}/photos, GET /v1/surf-sessions/{id}/photos, GET /v1/photos/{photoId}, DELETE /v1/photos/{photoId}

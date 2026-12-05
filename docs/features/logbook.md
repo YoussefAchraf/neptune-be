@@ -1,8 +1,8 @@
 ---
 feature: logbook
 title: Personal logbook summary
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 016, 022
 summary: A signed-in surfer sees their own totals (sessions, minutes, spots, pollution reports), the last 12 months, their favourite spot and latest sessions - motivation to keep logging.
 endpoints: GET /v1/surf-sessions/mine/summary

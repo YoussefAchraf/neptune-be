@@ -1,8 +1,8 @@
 ---
 feature: health
 title: Health check-ins and daily jobs
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 009
 summary: Opt-in health consent, a symptom check-in after each session, reminder emails and the daily jobs endpoint - all behind HEALTH_FEATURES_ENABLED.
 endpoints: GET /v1/features, PUT /v1/account/health-consent, DELETE /v1/account/health-consent, GET /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, POST /v1/internal/jobs/daily

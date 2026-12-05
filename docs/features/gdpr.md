@@ -1,8 +1,8 @@
 ---
 feature: gdpr
 title: Personal data export and account deletion
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 013
 summary: Users download everything Neptune holds about them as JSON and delete their account; sign-in stops at once and a daily job erases the person 30 days later while sessions stay as anonymous statistics.
 endpoints: GET /v1/account/export, POST /v1/account/deletion

@@ -1,8 +1,8 @@
 ---
 feature: org-analytics
 title: Organization analytics and exports
-status: in-progress
-since: -
+status: released
+since: 0.5.0
 task: 011, 023
 summary: Organizations see anonymized aggregates of the sessions in their regions (activity, exposure, spots map, products, pollution, health groups of 5+) and download CSV / GeoJSON exports.
 endpoints: GET /v1/orgs/{orgSlug}/analytics/summary, GET /v1/orgs/{orgSlug}/analytics/spots, GET /v1/orgs/{orgSlug}/analytics/exposure-by-month, GET /v1/orgs/{orgSlug}/analytics/products, GET /v1/orgs/{orgSlug}/analytics/pollution, GET /v1/orgs/{orgSlug}/analytics/health, GET /v1/orgs/{orgSlug}/exports/surf-sessions.csv, GET /v1/orgs/{orgSlug}/exports/surf-sessions.geojson, GET /v1/orgs/{orgSlug}/analytics/advocacy

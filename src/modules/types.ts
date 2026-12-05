@@ -101,6 +101,11 @@ export interface IFeatureModule {
   /** Mounted under /v1 + basePath (plural kebab-case resource, e.g. "/projects"). */
   basePath: string;
   router: Router;
+  /**
+   * Optional router mounted at the site root AFTER every /v1 module (task 030: the terminal version answers
+   * curl on the backend URL itself). It must call next() for paths it does not own (/v1, /health, /ready).
+   */
+  rootRouter?: Router;
 }
 
 export type FeatureModuleFactory = (deps: ISharedDependencies) => IFeatureModule;

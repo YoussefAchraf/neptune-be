@@ -140,6 +140,30 @@ export class TerminalController {
     res.end(`${done}${ESC}?25h`);
   }
 
+  /**
+   * Task 030: false while APP_BASE_URL still points at a local address but the request came from elsewhere
+   * (production not configured): the browser then gets the text screen rather than a broken redirect.
+   */
+  canRedirect(req: Request, appBaseUrl: string): boolean {
+    const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i;
+    if (!local.test(appBaseUrl) || /^(localhost|127\.0\.0\.1)(:|$)/i.test(siteHost(req))) return true;
+    this.logger.warn('terminal.app_base_url_local', { appBaseUrl });
+    return false;
+  }
+
+  /** Task 030: a browser on the backend URL goes to the matching web page (a spot by number or slug included). */
+  async toWeb(req: Request, res: Response, appBaseUrl: string): Promise<void> {
+    const [section, key] = req.path.split('/').filter(Boolean).map((part) => decodeURIComponent(part));
+    let target = '/';
+    if (section === 'spots' && key) {
+      const entry = findSpot(await this.catalog(), key);
+      target = entry ? `/spots/${entry.spot.id}` : '/map';
+    } else if (section === 'spots' || section === 'signals') {
+      target = '/map';
+    }
+    res.set('Vary', 'Accept, User-Agent').redirect(302, `${appBaseUrl}${target}`);
+  }
+
   notFound(req: Request, res: Response): void {
     const ctx = this.context(req, res);
     this.send(res, 404, errorScreen(ctx, ctx.i18n.t('notFound'), `curl -sL ${ctx.host}/help`));

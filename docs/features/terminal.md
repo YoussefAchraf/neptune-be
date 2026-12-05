@@ -3,7 +3,7 @@ feature: terminal
 title: Terminal version (curl)
 status: released
 since: 0.6.0
-task: 028
+task: 028, 030
 summary: The site answers command-line clients with Neptune as text on 80 columns - home, spots, one spot (forecast + water quality), alerts, help, an animated wave - and an anonymous pollution report that shows on the web map at once.
 endpoints: GET /v1/terminal/, GET /v1/terminal/spots, GET /v1/terminal/spots/{spot}, GET /v1/terminal/signals, GET /v1/terminal/help, GET /v1/terminal/wave, POST /v1/terminal/spots/{spot}/report
 ---
@@ -17,6 +17,20 @@ endpoints: GET /v1/terminal/, GET /v1/terminal/spots, GET /v1/terminal/spots/{sp
 spot catalog, the 7-day forecast and the community water-quality signal. One action changes state: an
 anonymous pollution report (`curl -d "type=debris" <site>/spots/<spot>/report`), counted at once in the
 water-quality signal, so it shows on the terminal and on the web (map warning dot, spot page card).
+
+## Where it answers (task 030)
+
+Production serves the frontend as a Render **static site**, which sends the same file to every client, so the
+nginx rule below never runs there. The backend therefore also serves the screens at its **own site root**
+(`terminalSiteRoutes`, mounted after every /v1 module through `IFeatureModule.rootRouter`):
+
+- `curl -sL <backend URL>`, `/spots`, `/spots/<spot>`, `/signals`, `/help`, `/wave`, `POST /spots/<spot>/report`.
+- A browser (Accept: text/html) on those paths gets `302` to the matching web page under `APP_BASE_URL`
+  (`/spots/3` -> `/spots/<id>`, `/spots` and `/signals` -> `/map`, anything else -> `/`). While `APP_BASE_URL`
+  is still a local address and the request comes from elsewhere, the text is served instead (logged as
+  `terminal.app_base_url_local`): set `APP_BASE_URL` to the frontend URL on the backend service.
+- `/v1/*` keeps its JSON answers and CSRF; `/health` and `/ready` are mounted before and unaffected. CSRF never
+  applies outside `/v1` (no cookie is read there).
 
 ## Contract
 

@@ -5,7 +5,7 @@
  *          No process concerns (no env, no listen, no DB connect) - that is server.ts - so tests can
  *          build the same app with in-memory dependencies (tests/helpers/buildTestApp.ts).
  * ORDER    [trust proxy] requestLogger -> health -> helmet -> cors -> raw body (Stripe webhook only) -> json(limit) -> cookies -> rate limit (global)
- *          -> CSRF (double submit) -> /v1/<feature> -> notFound -> errorHandler
+ *          -> CSRF (double submit) -> /v1/<feature> -> site-root routers (terminal, task 030) -> notFound -> errorHandler
  *          Authentication is per route (interface/middlewares/authenticateMiddleware.ts), not global.
  * RULES    app.ts does not change when a feature is added (modules/index.ts does).
  */
@@ -46,11 +46,15 @@ export function buildApp(deps: ISharedDependencies, options: IAppOptions): Expre
   app.use(globalRateLimit());
   app.use(csrfMiddleware());
 
+  const rootRouters = [];
   for (const createModule of featureModules()) {
     const feature = createModule(deps);
     app.use(`/v1${feature.basePath}`, feature.router);
+    if (feature.rootRouter) rootRouters.push(feature.rootRouter);
     deps.logger.debug('module.mounted', { name: feature.name, path: `/v1${feature.basePath}` });
   }
+  // Site-root routers (task 030) come after every /v1 module, so they only see what /v1 did not answer.
+  for (const router of rootRouters) app.use(router);
 
   app.use(notFoundMiddleware());
   app.use(errorHandlerMiddleware({ logger: deps.logger }));

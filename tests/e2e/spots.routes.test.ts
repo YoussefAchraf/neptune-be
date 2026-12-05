@@ -38,3 +38,41 @@ it('returns public detail or 404 and rejects malformed IDs', async () => {
   await request(app).get('/v1/spots/bad-id').expect(422);
   expect(find).toHaveBeenCalledTimes(2);
 });
+
+describe('water-quality signal (task 021)', () => {
+  const counts = { recentReports: 2, latestReportAt: new Date('2025-12-31T09:00:00Z'), sessions: 12, pollutionReports: 4, debris: 3, chemical: 1, bacteriological: 0,
+    health: { reports: 4, otitis: 2, gastroenteritis: 1, skinIrritation: 0, none: 1 } };
+
+  it('lists spots with recent reports for the map, windowed on the last 72 hours', async () => {
+    const { app, deps, clock } = buildTestApp();
+    const recent = jest.spyOn(deps.repositories.spotSignals, 'recent').mockResolvedValue([{ spotId: id, reports: 2, latestAt: new Date('2025-12-31T09:00:00Z') }]);
+    const response = await request(app).get('/v1/spots/signals').expect(200);
+    expect(response.body).toEqual({ recentHours: 72, items: [{ spotId: id, reports: 2, latestAt: '2025-12-31T09:00:00.000Z' }] });
+    expect(recent).toHaveBeenCalledWith(new Date(clock.now().getTime() - 72 * 3_600_000), 500);
+    await request(app).get('/v1/spots/signals').query({ extra: 1 }).expect(422);
+  });
+
+  it('suppresses symptom counts under 5 reports and returns them from 5 on', async () => {
+    const { app, deps, clock } = buildTestApp();
+    jest.spyOn(deps.repositories.spotReads, 'findVerifiedById').mockResolvedValue(spot);
+    const forSpot = jest.spyOn(deps.repositories.spotSignals, 'forSpot').mockResolvedValue(counts);
+    const small = await request(app).get(`/v1/spots/${id}/signal`).expect(200);
+    expect(small.body.signal).toEqual({ spotId: id, recentHours: 72, trendDays: 30, recentReports: 2, latestReportAt: '2025-12-31T09:00:00.000Z', sessions: 12,
+      pollutionReports: 4, types: { debris: 3, chemical: 1, bacteriological: 0 }, health: { minGroupSize: 5, suppressed: true } });
+    expect(JSON.stringify(small.body)).not.toContain('otitis');
+    const now = clock.now().getTime();
+    expect(forSpot).toHaveBeenCalledWith(id, new Date(now - 72 * 3_600_000), new Date(now - 30 * 86_400_000));
+
+    forSpot.mockResolvedValue({ ...counts, health: { reports: 5, otitis: 2, gastroenteritis: 1, skinIrritation: 0, none: 2 } });
+    const large = await request(app).get(`/v1/spots/${id}/signal`).expect(200);
+    expect(large.body.signal.health).toEqual({ minGroupSize: 5, suppressed: false, reports: 5, otitis: 2, gastroenteritis: 1, skinIrritation: 0, none: 2 });
+  });
+
+  it('hides health while the feature is off and answers 404 for an unknown spot', async () => {
+    const off = buildTestApp({ healthEnabled: false });
+    jest.spyOn(off.deps.repositories.spotReads, 'findVerifiedById').mockResolvedValue(spot);
+    jest.spyOn(off.deps.repositories.spotSignals, 'forSpot').mockResolvedValue(counts);
+    expect((await request(off.app).get(`/v1/spots/${id}/signal`).expect(200)).body.signal.health).toBeNull();
+    await request(buildTestApp().app).get(`/v1/spots/${id}/signal`).expect(404);
+  });
+});

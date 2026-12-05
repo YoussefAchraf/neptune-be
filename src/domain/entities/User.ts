@@ -130,6 +130,34 @@ export class User {
     this.props = { ...next, updatedAt: now };
   }
 
+  /** Platform role change (task 014: moderator assignment). Callers check the actor is a super admin. */
+  changePlatformRole(platformRole: PlatformRole, now: Date): void {
+    if (this.props.platformRole === platformRole) return;
+    this.props = { ...this.props, platformRole, updatedAt: now };
+  }
+
+  /** GDPR erasure request (task 013): sign-in stops at once, the daily purge deletes the user 30 days later. Idempotent. */
+  requestDeletion(now: Date): void {
+    if (this.props.deletionRequestedAt) return;
+    this.props = { ...this.props, deletionRequestedAt: now, updatedAt: now };
+  }
+
+  get isDeletionRequested(): boolean {
+    return this.props.deletionRequestedAt !== null;
+  }
+
+  /** Health-data consent (GDPR Art. 9, task 009). Idempotent: the first consent time of a version is kept. */
+  grantHealthConsent(version: string, now: Date): void {
+    if (this.props.healthConsentAt && this.props.healthConsentVersion === version) return;
+    this.props = { ...this.props, healthConsentAt: now, healthConsentVersion: version, updatedAt: now };
+  }
+
+  /** Idempotent. The caller deletes the user's follow-ups in the same request (Q-008 b). */
+  withdrawHealthConsent(now: Date): void {
+    if (!this.props.healthConsentAt) return;
+    this.props = { ...this.props, healthConsentAt: null, healthConsentVersion: null, updatedAt: now };
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -162,6 +190,12 @@ export class User {
   }
   get healthConsentAt(): Date | null {
     return this.props.healthConsentAt;
+  }
+  get healthConsentVersion(): string | null {
+    return this.props.healthConsentVersion;
+  }
+  get deletionRequestedAt(): Date | null {
+    return this.props.deletionRequestedAt;
   }
   get createdAt(): Date {
     return this.props.createdAt;

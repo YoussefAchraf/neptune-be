@@ -6,7 +6,12 @@
 import { createAccountModule } from './accountModule';
 import { createAssistantModule } from './assistantModule';
 import { createAuthModule } from './authModule';
+import { createOrgBillingModule, createStripeWebhookModule } from './billingModule';
 import { createExportModule } from './exportModule';
+import { createFeaturesModule, createHealthConsentModule, createHealthFollowUpModule, createJobsModule } from './healthCheckInModule';
+import { createAdminModeratorsModule, createModerationModule, createSpotSubmissionModule } from './moderationModule';
+import { createAdminOrganizationsModule, createOrgAnalyticsModule, createOrgInvitesModule, createOrgsModule } from './organizationModule';
+import { createPhotoModule, createSessionPhotoModule } from './photoModule';
 import { createSpotModule } from './spotModule';
 import { createSurfSessionModule } from './surfSessionModule';
 import type { FeatureModuleFactory } from './types';
@@ -14,11 +19,26 @@ import type { FeatureModuleFactory } from './types';
 export function featureModules(): FeatureModuleFactory[] {
   return [
     createAuthModule,
+    createHealthConsentModule,
     createAccountModule,
+    createSpotSubmissionModule,
     createSpotModule,
     createExportModule,
+    createSessionPhotoModule,
     createSurfSessionModule,
+    createPhotoModule,
     createAssistantModule,
+    createFeaturesModule,
+    createHealthFollowUpModule,
+    createJobsModule,
+    createAdminOrganizationsModule,
+    createOrgsModule,
+    createOrgAnalyticsModule,
+    createOrgInvitesModule,
+    createOrgBillingModule,
+    createStripeWebhookModule,
+    createModerationModule,
+    createAdminModeratorsModule,
     // createProjectsModule,   <- one line per real feature
   ];
 }

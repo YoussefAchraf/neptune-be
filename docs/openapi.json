@@ -15,7 +15,7 @@
       "post": {
         "operationId": "login",
         "summary": "Sign in with email and password",
-        "description": "Exempt from CSRF. Rate limited per IP (10 failed attempts per 15 min). Unknown email and wrong password return the same 401. 403 only after a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED.",
+        "description": "Exempt from CSRF. Rate limited per IP (10 failed attempts per 15 min). Unknown email and wrong password return the same 401. 403 only after a correct password: FORBIDDEN (disabled), ACCOUNT_DELETED (deletion requested, task 013) or EMAIL_NOT_VERIFIED.",
         "tags": [
           "auth"
         ],
@@ -513,6 +513,100 @@
         }
       }
     },
+    "/account/export": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "exportAccountData",
+        "summary": "Download all personal data of the caller (GDPR Art. 15 / 20)",
+        "description": "JSON file (Content-Disposition attachment): profile, surf sessions, health follow-ups, organization\nmembership. Rate limited to 5 per hour per user. Never includes password hash or tokens.\n",
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's data",
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"neptune-account-export.json\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/account/deletion": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "requestAccountDeletion",
+        "summary": "Delete the caller's account (GDPR Art. 17)",
+        "description": "Requires the password (wrong one -> 422, details.fields.password = \"validation.currentPassword\").\nImmediately disables sign-in and revokes all sessions (cookies cleared); the purge job deletes the\nuser within 30 days: surf sessions are kept with userId NULL, memberships and tokens are deleted,\nhealth follow-ups deleted (Q-008 b). The only org admin of an organization that has other members gets\n409 CONFLICT until another admin exists. Sign-in then answers 403 ACCOUNT_DELETED. A confirmation email\n(language from Accept-Language, fr by default) gives the purge day.\n",
+        "security": [
+          {
+            "accessCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Deletion scheduled; auth cookies cleared."
+          },
+          "400": {
+            "$ref": "#/components/responses/MalformedJson"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/assistant": {
       "get": {
         "operationId": "getAssistantStatus",
@@ -597,6 +691,3553 @@
           }
         }
       }
+    },
+    "/features": {
+      "get": {
+        "operationId": "getFeatureFlags",
+        "tags": [
+          "health"
+        ],
+        "security": [],
+        "summary": "Public feature flags",
+        "responses": {
+          "200": {
+            "description": "Flags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlags"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/account/health-consent": {
+      "put": {
+        "operationId": "grantHealthConsent",
+        "tags": [
+          "health"
+        ],
+        "summary": "Opt in to health check-ins (GDPR Art. 9 explicit consent)",
+        "description": "Idempotent. consentVersion must equal GET /features healthConsentVersion (else 422).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consent recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid CSRF header (CSRF_INVALID) or no health consent (CONSENT_REQUIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Health features switched off (HEALTH_FEATURES_ENABLED=false) or unknown session (code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "withdrawHealthConsent",
+        "tags": [
+          "health"
+        ],
+        "summary": "Withdraw the health consent and delete every past check-in",
+        "responses": {
+          "204": {
+            "description": "Withdrawn (idempotent)"
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid CSRF header (CSRF_INVALID) or no health consent (CONSENT_REQUIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Health features switched off (HEALTH_FEATURES_ENABLED=false) or unknown session (code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/health-follow-ups/pending": {
+      "get": {
+        "operationId": "listPendingFollowUps",
+        "tags": [
+          "health"
+        ],
+        "summary": "My sessions ended 12 h - 7 days ago without a check-in",
+        "responses": {
+          "200": {
+            "description": "Pending check-ins (empty without consent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingFollowUps"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Health features switched off (HEALTH_FEATURES_ENABLED=false) or unknown session (code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/health-follow-ups/{surfSessionId}": {
+      "put": {
+        "operationId": "submitFollowUp",
+        "tags": [
+          "health"
+        ],
+        "summary": "Report how I felt after one of my sessions (one report per session, replaced on repeat)",
+        "parameters": [
+          {
+            "name": "surfSessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid CSRF header (CSRF_INVALID) or no health consent (CONSENT_REQUIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Health features switched off (HEALTH_FEATURES_ENABLED=false) or unknown session (code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid symptoms (none must be alone) or outside the 12 h - 7 days window (code VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/internal/jobs/daily": {
+      "post": {
+        "operationId": "runDailyJobs",
+        "tags": [
+          "internal"
+        ],
+        "summary": "Run the daily jobs (scheduler only)",
+        "description": "Authorization: Bearer JOBS_TOKEN (constant-time compare). CSRF-exempt. Idempotent: reminders are sent once per session.",
+        "security": [
+          {
+            "jobsToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts per step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyJobsReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token, or no token configured (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/organizations": {
+      "post": {
+        "operationId": "createOrganization",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Create an organization (super admin)",
+        "description": "Region limits per plan: pro 1, enterprise 10, ngo_free unlimited (sees every region). The first admin joins by invite.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID or not a super admin (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Slug already used (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listOrganizations",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Every organization with regions and seats (super admin)",
+        "responses": {
+          "200": {
+            "description": "Organizations, newest first (max 200)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/organizations/{slug}/regions": {
+      "put": {
+        "operationId": "setOrganizationRegions",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Replace the regions of an organization (super admin)",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved (upper-cased, deduplicated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionsEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID or not a super admin (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}": {
+      "get": {
+        "operationId": "getOrganization",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "The organization shell: plan, status, regions, seats, my role",
+        "description": "Members and super admins (audited; myRole null).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailsEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/members": {
+      "get": {
+        "operationId": "listOrganizationMembers",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Members (any member) and pending invites (admins only, else empty)",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Members and invites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/members/{userId}": {
+      "patch": {
+        "operationId": "changeOrganizationMemberRole",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Change a member role (admins)",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberRoleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID, or FORBIDDEN (organization admins only)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, non-member caller or unknown member (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Would leave the organization without an admin (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeOrganizationMember",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Remove a member (admins) or leave (self)",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID, or FORBIDDEN (organization admins only)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, non-member caller or unknown member (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Would leave the organization without an admin (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/invites": {
+      "post": {
+        "operationId": "inviteOrganizationMember",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Invite an email address (admins); emails a link /org-invite#token=",
+        "description": "Seats = members + pending invites. Inviting the same address again replaces its pending invite (new link).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invite sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID, or FORBIDDEN (organization admins only)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already a member (CONFLICT) or no seat left for the plan (SEAT_LIMIT_REACHED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/invites/{inviteId}": {
+      "delete": {
+        "operationId": "revokeOrganizationInvite",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Revoke a pending invite (admins)",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "inviteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID, or FORBIDDEN (organization admins only)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, non-member caller or no such pending invite (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/org-invites/accept": {
+      "post": {
+        "operationId": "acceptOrganizationInvite",
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Join the organization of an invite (signed-in invitee)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Joined; the user now carries the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, used or expired link (TOKEN_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID, or the invite was sent to another email address (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already in an organization (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/summary": {
+      "get": {
+        "operationId": "getAnalyticsSummary",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions, exposure, active spots, contributors, average crowd",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/spots": {
+      "get": {
+        "operationId": "getAnalyticsSpots",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Per-spot aggregates with coordinates (map), most active first, max 500",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/exposure-by-month": {
+      "get": {
+        "operationId": "getAnalyticsExposureByMonth",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions and exposure minutes per UTC month",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/products": {
+      "get": {
+        "operationId": "getAnalyticsProducts",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions per product used that day",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/pollution": {
+      "get": {
+        "operationId": "getAnalyticsPollution",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Sessions per visible pollution level and type",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollutionAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/health": {
+      "get": {
+        "operationId": "getAnalyticsHealth",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Health check-ins per month (aggregates only)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to). A month with fewer than minGroupSize (5) reports is suppressed: no counts, excluded from totals.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthAggregates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/analytics/advocacy": {
+      "get": {
+        "operationId": "getAdvocacyReport",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Year-round advocacy report: inside vs outside the bathing season (task 023)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in the UTC calendar year. Bathing season = UTC months June to September (a Europe-wide approximation of the national seasons, Directive 2006/7/EC). Pollution reports exclude moderator-rejected sessions. Health halves sum only months with at least 5 reports and are suppressed below 5.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "description": "UTC calendar year, 2020 to the current year",
+            "schema": {
+              "type": "integer",
+              "minimum": 2020
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvocacyReportEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing year, before 2020 or in the future, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/exports/surf-sessions.csv": {
+      "get": {
+        "operationId": "exportOrganizationSessionsCsv",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Anonymized sessions as CSV (same columns as the platform export)",
+        "description": "Sessions at spots in the organization regions (ngo_free: every region), started in [from, to). Random pseudonym per user per export, times rounded down to the hour, no health data; audited with the organization.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV stream",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/exports/surf-sessions.geojson": {
+      "get": {
+        "operationId": "exportOrganizationSessionsGeojson",
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Anonymized sessions as a GeoJSON FeatureCollection (points at the spots)",
+        "description": "Same rows and properties as the CSV; geometry = the spot coordinates [lng, lat].",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First UTC day (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last UTC day (exclusive); at most 2 years after from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "spotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoJSON stream",
+            "content": {
+              "application/geo+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Paid subscription canceled: analytics and exports paused (SUBSCRIPTION_INACTIVE, task 012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, code NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid dates, from >= to, a range over 2 years, or an unknown parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing": {
+      "get": {
+        "operationId": "getOrganizationBilling",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Plan, subscription status, seats, offers and provider mode",
+        "description": "Every member reads it; canManage tells whether the caller may start checkout / portal sessions. provider `fake` = no payment (local).",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Billing view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing/checkout-session": {
+      "post": {
+        "operationId": "createBillingCheckoutSession",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Start a hosted checkout for a paid plan (admins)",
+        "description": "Returns the URL to redirect the browser to. ngo_free organizations are never billed (409); an organization with a live subscription changes plan in the portal (409). With the fake provider the subscription is active at once.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Redirect URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an organization admin (FORBIDDEN), or CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ngo_free, or a live subscription exists (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/orgs/{orgSlug}/billing/portal-session": {
+      "post": {
+        "operationId": "createBillingPortalSession",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Open the customer portal (admins)",
+        "description": "Payment method, invoices, plan change and cancelation; returns to /org/{orgSlug}/billing.",
+        "parameters": [
+          {
+            "name": "orgSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Redirect URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an organization admin (FORBIDDEN), or CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization, or the caller is not a member (same answer, NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No billing account yet (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/webhooks/stripe": {
+      "post": {
+        "operationId": "receiveStripeWebhook",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Stripe webhook (signature-verified, idempotent)",
+        "description": "Raw body verified with the Stripe-Signature header (CSRF-exempt, no session). Handles checkout.session.completed, customer.subscription.created|updated|deleted and invoice.payment_failed; a replayed event id is skipped. Other types are recorded and ignored.",
+        "parameters": [
+          {
+            "name": "Stripe-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid signature, or the fake provider is active (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/spots/submissions": {
+      "get": {
+        "operationId": "listMySpotSubmissions",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "The spots I suggested and their review status",
+        "description": "Newest first, at most 50.",
+        "responses": {
+          "200": {
+            "description": "My submissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSpotList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/spots": {
+      "post": {
+        "operationId": "submitSpot",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Suggest a new spot (pending until a moderator approves it)",
+        "description": "Any signed-in user, 10 per hour. The spot is not on the public map until a moderator of its region approves it. Coordinates are kept to 5 decimals; the timezone must be an IANA zone.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Submitted (pending)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSpotEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A spot with this name already exists in this city (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/scope": {
+      "get": {
+        "operationId": "getModerationScope",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "The regions the caller moderates",
+        "responses": {
+          "200": {
+            "description": "Scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationScope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/spots": {
+      "get": {
+        "operationId": "listModerationSpots",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Spot queue of the caller's regions (oldest first)",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "verified",
+                "rejected"
+              ],
+              "default": "pending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "nextCursor of the previous page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSpotPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/spots/{id}/approve": {
+      "post": {
+        "operationId": "approveSpot",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Approve a pending spot (it appears on the map)",
+        "description": "Only a pending spot of the caller's regions (404 outside them, like an unknown id); 409 when it is not waiting for a review any more. Audit-logged with the moderator id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSpotEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or outside the caller's regions (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already reviewed (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/spots/{id}/reject": {
+      "post": {
+        "operationId": "rejectSpot",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Reject a pending spot",
+        "description": "Only a pending spot of the caller's regions (404 outside them, like an unknown id); 409 when it is not waiting for a review any more. Audit-logged with the moderator id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSpotEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or outside the caller's regions (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already reviewed (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/surf-sessions": {
+      "get": {
+        "operationId": "listModerationSurfSessions",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Flagged pollution reports of the caller's regions (oldest first)",
+        "description": "Reports with moderate/high pollution or chemical/bacteriological types are flagged (Q-011). No user identity is returned.",
+        "parameters": [
+          {
+            "name": "reviewStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unreviewed",
+                "validated",
+                "rejected"
+              ],
+              "default": "unreviewed"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "nextCursor of the previous page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSessionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/surf-sessions/{id}/validate": {
+      "post": {
+        "operationId": "validateSurfSession",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Validate a flagged pollution report",
+        "description": "Only a flagged report of the caller's regions (404 outside them, like an unknown id); 409 when it is not waiting for a review any more. Audit-logged with the moderator id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSessionEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or outside the caller's regions (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already reviewed (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/moderation/surf-sessions/{id}/reject": {
+      "post": {
+        "operationId": "rejectSurfSession",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Reject a flagged pollution report",
+        "description": "Only a flagged report of the caller's regions (404 outside them, like an unknown id); 409 when it is not waiting for a review any more. Audit-logged with the moderator id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSessionEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a moderator or super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or outside the caller's regions (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already reviewed (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/moderators": {
+      "get": {
+        "operationId": "listModerators",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Every moderator and their regions (super admin)",
+        "responses": {
+          "200": {
+            "description": "Moderators",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeratorList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createModerator",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Make a user a moderator of regions, by email (super admin)",
+        "description": "The new role reaches the user's access token at the next refresh (at most 15 minutes).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateModeratorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moderator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeratorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No user with this email (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user is a super admin (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/moderators/{userId}/regions": {
+      "put": {
+        "operationId": "setModeratorRegions",
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Replace a moderator's regions (super admin)",
+        "description": "An empty list turns the user back into a waterman.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeratorRegions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moderator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeratorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin (FORBIDDEN), or CSRF_INVALID on writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown user (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user is a super admin (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/surf-sessions/{id}/photos": {
+      "post": {
+        "operationId": "uploadSessionPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Add a pollution photo to my surf session (raw image body)",
+        "description": "Owner only. The browser sends a compressed image (WebP or JPEG, at most 300 kB, at most 2000 px a side). Magic bytes must match Content-Type; Exif / XMP / IPTC metadata is stripped before storage. At most 3 photos per session; the session enters the moderation queue.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not my surf session (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "3 photos already (CONFLICT), or the storage budget is reached (PHOTO_STORAGE_FULL)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body above 300 kB (PAYLOAD_TOO_LARGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a WebP / JPEG of the declared type, or above 2000 px (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listSessionPhotos",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Photo metadata of a surf session",
+        "description": "The owner, super admins and moderators of the spot region; 404 for everybody else. Never the bytes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photos, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not allowed (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/photos/{photoId}": {
+      "get": {
+        "operationId": "getPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "The image bytes",
+        "description": "Cache-Control private, max-age=86400, immutable; ETag = sha256 (304 on If-None-Match); X-Content-Type-Options nosniff; Content-Disposition inline. Same 404 for missing and not allowed.",
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (If-None-Match matched)"
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not allowed (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "Remove a photo of my surf session",
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not mine (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/surf-sessions/mine/summary": {
+      "get": {
+        "operationId": "getMyLogbookSummary",
+        "tags": [
+          "surf-sessions"
+        ],
+        "summary": "My logbook summary",
+        "description": "Totals over all my sessions, sessions and minutes for each of the last 12 UTC calendar months (oldest first, zero-filled), my most logged spot and my 5 latest sessions. Cache-Control: no-store.",
+        "responses": {
+          "200": {
+            "description": "Summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogbookSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (UNAUTHENTICATED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown query parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/spots/signals": {
+      "get": {
+        "operationId": "listSpotSignals",
+        "tags": [
+          "spots"
+        ],
+        "summary": "Verified spots with pollution reported in the last 72 hours",
+        "security": [],
+        "description": "Public, anonymous counts for the map badges. A report is a session with a pollution level other than none; sessions rejected by a moderator are not counted. Most recent first, at most 500.",
+        "responses": {
+          "200": {
+            "description": "Recent signals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotSignalList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/spots/{spotId}/signal": {
+      "get": {
+        "operationId": "getSpotSignal",
+        "tags": [
+          "spots"
+        ],
+        "summary": "Community water-quality signal of one verified spot",
+        "security": [],
+        "description": "Pollution reports of the last 72 hours, pollution and symptoms over 30 days. Symptom counts only from 5 reports (suppressed below); health is null while the health features are off.",
+        "parameters": [
+          {
+            "name": "spotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotSignalEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or not verified spot (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameter (VALIDATION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -625,6 +4266,11 @@
               "TOKEN_INVALID",
               "EMAIL_NOT_VERIFIED",
               "CONSENT_REQUIRED",
+              "SEAT_LIMIT_REACHED",
+              "SUBSCRIPTION_INACTIVE",
+              "ACCOUNT_DELETED",
+              "PAYLOAD_TOO_LARGE",
+              "PHOTO_STORAGE_FULL",
               "FORECAST_UNAVAILABLE",
               "ASSISTANT_UNAVAILABLE",
               "INTERNAL_ERROR"
@@ -772,6 +4418,84 @@
         "properties": {
           "user": {
             "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "AccountDeletionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "AccountExport": {
+        "type": "object",
+        "required": [
+          "exportedAt",
+          "user",
+          "surfSessions",
+          "healthFollowUps",
+          "consents",
+          "emailVerifiedAt",
+          "organizationMembership",
+          "spotSubmissions"
+        ],
+        "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus, photos (metadata, task 015). Typed loosely here.\n",
+        "properties": {
+          "consents": {
+            "type": "object",
+            "properties": {
+              "healthConsentAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "healthConsentVersion": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "emailVerifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "organizationMembership": {
+            "type": "object",
+            "nullable": true
+          },
+          "spotSubmissions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "surfSessions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "healthFollowUps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         }
       },
@@ -1069,6 +4793,2285 @@
             "description": "Whether the answer could use the caller's sessions"
           }
         }
+      },
+      "HealthConsentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "consentVersion"
+        ],
+        "properties": {
+          "consentVersion": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Must equal GET /features healthConsentVersion"
+          }
+        }
+      },
+      "FeatureFlags": {
+        "type": "object",
+        "required": [
+          "health",
+          "healthConsentVersion"
+        ],
+        "properties": {
+          "health": {
+            "type": "boolean"
+          },
+          "healthConsentVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "null when health is off"
+          }
+        }
+      },
+      "PendingFollowUps": {
+        "type": "object",
+        "required": [
+          "consented",
+          "items"
+        ],
+        "properties": {
+          "consented": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "surfSessionId",
+                "spotId",
+                "spotName",
+                "startedAt",
+                "endedAt"
+              ],
+              "properties": {
+                "surfSessionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "spotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "spotName": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FollowUpRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symptoms"
+        ],
+        "properties": {
+          "symptoms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "otitis",
+                "gastroenteritis",
+                "skin_irritation",
+                "none"
+              ]
+            },
+            "description": "none must be alone"
+          }
+        }
+      },
+      "FollowUpEnvelope": {
+        "type": "object",
+        "required": [
+          "followUp"
+        ],
+        "properties": {
+          "followUp": {
+            "type": "object",
+            "required": [
+              "surfSessionId",
+              "symptoms",
+              "reportedAt"
+            ],
+            "properties": {
+              "surfSessionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "symptoms": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "otitis",
+                    "gastroenteritis",
+                    "skin_irritation",
+                    "none"
+                  ]
+                }
+              },
+              "reportedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "DailyJobsReport": {
+        "type": "object",
+        "required": [
+          "report"
+        ],
+        "properties": {
+          "report": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "healthReminders, healthRemindersFailed, expiredRefreshTokens, expiredEmailTokens, then later steps"
+          }
+        }
+      },
+      "OrganizationRegion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "countryCode",
+          "adminAreaCode"
+        ],
+        "properties": {
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "adminAreaCode": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "First-level admin area code, or * for the whole country"
+          }
+        }
+      },
+      "Organization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "plan",
+          "subscriptionStatus",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "slug": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "ngo_free",
+              "pro",
+              "enterprise"
+            ]
+          },
+          "subscriptionStatus": {
+            "type": "string",
+            "enum": [
+              "none",
+              "trialing",
+              "active",
+              "past_due",
+              "canceled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Seats": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "OrganizationSummary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Organization"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "regions",
+              "seats"
+            ],
+            "properties": {
+              "regions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrganizationRegion"
+                }
+              },
+              "seats": {
+                "$ref": "#/components/schemas/Seats"
+              }
+            }
+          }
+        ]
+      },
+      "OrganizationDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Organization"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "regions",
+              "seats",
+              "myRole",
+              "canManage"
+            ],
+            "properties": {
+              "regions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrganizationRegion"
+                }
+              },
+              "seats": {
+                "$ref": "#/components/schemas/Seats"
+              },
+              "myRole": {
+                "type": "string",
+                "enum": [
+                  "analyst",
+                  "admin"
+                ],
+                "nullable": true
+              },
+              "canManage": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "OrganizationEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/Organization"
+          }
+        }
+      },
+      "OrganizationDetailsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationDetails"
+          }
+        }
+      },
+      "OrganizationList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationSummary"
+            }
+          }
+        }
+      },
+      "CreateOrganizationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "slug",
+          "plan"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 50,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "ngo_free",
+              "pro",
+              "enterprise"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/OrganizationRegion"
+            }
+          }
+        }
+      },
+      "RegionsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "regions"
+        ],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/OrganizationRegion"
+            }
+          }
+        }
+      },
+      "RegionsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "regions"
+        ],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationRegion"
+            }
+          }
+        }
+      },
+      "OrganizationMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "displayName",
+          "email",
+          "orgRole",
+          "createdAt"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "orgRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "admin"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationInvite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email",
+          "orgRole",
+          "expiresAt",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "orgRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "admin"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MembersResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "members",
+          "invites"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationMember"
+            }
+          },
+          "invites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationInvite"
+            }
+          }
+        }
+      },
+      "MemberRoleRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orgRole"
+        ],
+        "properties": {
+          "orgRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "admin"
+            ]
+          }
+        }
+      },
+      "MemberEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "member"
+        ],
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/OrganizationMember"
+          }
+        }
+      },
+      "InviteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "orgRole",
+          "locale"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "orgRole": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "admin"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          }
+        }
+      },
+      "InviteEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invite"
+        ],
+        "properties": {
+          "invite": {
+            "$ref": "#/components/schemas/OrganizationInvite"
+          }
+        }
+      },
+      "AcceptInviteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43
+          }
+        }
+      },
+      "AnalyticsSummaryEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sessions",
+              "exposureMinutes",
+              "activeSpots",
+              "contributors",
+              "averages"
+            ],
+            "properties": {
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exposureMinutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "activeSpots": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "contributors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "averages": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "swimmers",
+                  "watermen",
+                  "fishingBoats",
+                  "leisureBoats",
+                  "sailingBoats"
+                ],
+                "properties": {
+                  "swimmers": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "watermen": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "fishingBoats": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "leisureBoats": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "sailingBoats": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotAggregate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spotId",
+          "name",
+          "city",
+          "countryCode",
+          "adminAreaCode",
+          "lat",
+          "lng",
+          "sessions",
+          "exposureMinutes",
+          "pollutedSessions"
+        ],
+        "properties": {
+          "spotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "adminAreaCode": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pollutedSessions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SpotAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotAggregate"
+            }
+          }
+        }
+      },
+      "MonthAggregate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "sessions",
+          "exposureMinutes"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "MonthAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthAggregate"
+            }
+          }
+        }
+      },
+      "KeyCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "sessions"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KeyCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          }
+        }
+      },
+      "PollutionAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "levels",
+          "types"
+        ],
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyCount"
+            }
+          }
+        }
+      },
+      "HealthCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reports",
+          "otitis",
+          "gastroenteritis",
+          "skinIrritation",
+          "none"
+        ],
+        "properties": {
+          "reports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "otitis": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gastroenteritis": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skinIrritation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "none": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "HealthBucket": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "month"
+                ],
+                "properties": {
+                  "month": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "$ref": "#/components/schemas/HealthCounts"
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "month",
+              "suppressed"
+            ],
+            "properties": {
+              "month": {
+                "type": "string"
+              },
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "HealthAggregates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minGroupSize",
+          "totals",
+          "buckets"
+        ],
+        "properties": {
+          "minGroupSize": {
+            "type": "integer",
+            "enum": [
+              5
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/HealthCounts"
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthBucket"
+            }
+          }
+        }
+      },
+      "SeasonHalf": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessions",
+          "exposureMinutes",
+          "contributors",
+          "pollutionReports",
+          "types"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposureMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contributors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pollutionReports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "types": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "debris",
+              "chemical",
+              "bacteriological"
+            ],
+            "properties": {
+              "debris": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "chemical": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bacteriological": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "HealthHalf": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "suppressed"
+            ],
+            "properties": {
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "suppressed",
+              "reports",
+              "otitis",
+              "gastroenteritis",
+              "skinIrritation",
+              "none"
+            ],
+            "properties": {
+              "suppressed": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "reports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "otitis": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "gastroenteritis": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skinIrritation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "none": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "AdvocacyReportEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "report"
+        ],
+        "properties": {
+          "report": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "year",
+              "organization",
+              "regions",
+              "bathingSeason",
+              "minGroupSize",
+              "inSeason",
+              "offSeason",
+              "offSeasonShare",
+              "months",
+              "topOffSeasonSpots",
+              "health",
+              "generatedAt"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer"
+              },
+              "organization": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "slug"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                }
+              },
+              "regions": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "countryCode",
+                    "adminAreaCode"
+                  ],
+                  "properties": {
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "adminAreaCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "bathingSeason": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "firstMonth",
+                  "lastMonth"
+                ],
+                "properties": {
+                  "firstMonth": {
+                    "type": "integer",
+                    "enum": [
+                      6
+                    ]
+                  },
+                  "lastMonth": {
+                    "type": "integer",
+                    "enum": [
+                      9
+                    ]
+                  }
+                }
+              },
+              "minGroupSize": {
+                "type": "integer",
+                "enum": [
+                  5
+                ]
+              },
+              "inSeason": {
+                "$ref": "#/components/schemas/SeasonHalf"
+              },
+              "offSeason": {
+                "$ref": "#/components/schemas/SeasonHalf"
+              },
+              "offSeasonShare": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sessions",
+                  "exposure",
+                  "pollutionReports"
+                ],
+                "properties": {
+                  "sessions": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "exposure": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "pollutionReports": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "months": {
+                "type": "array",
+                "minItems": 12,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "month",
+                    "inSeason",
+                    "sessions",
+                    "exposureMinutes",
+                    "pollutionReports"
+                  ],
+                  "properties": {
+                    "month": {
+                      "type": "string"
+                    },
+                    "inSeason": {
+                      "type": "boolean"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "exposureMinutes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pollutionReports": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "topOffSeasonSpots": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "city",
+                    "countryCode",
+                    "sessions",
+                    "exposureMinutes",
+                    "pollutionReports"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "city": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "exposureMinutes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pollutionReports": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "health": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "inSeason",
+                  "offSeason"
+                ],
+                "properties": {
+                  "inSeason": {
+                    "$ref": "#/components/schemas/HealthHalf"
+                  },
+                  "offSeason": {
+                    "$ref": "#/components/schemas/HealthHalf"
+                  }
+                }
+              },
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "BillingEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "billing"
+        ],
+        "properties": {
+          "billing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "plan",
+              "subscriptionStatus",
+              "seats",
+              "regionLimit",
+              "dataAccess",
+              "hasBillingAccount",
+              "canManage",
+              "provider",
+              "offers"
+            ],
+            "properties": {
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "ngo_free",
+                  "pro",
+                  "enterprise"
+                ]
+              },
+              "subscriptionStatus": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "trialing",
+                  "active",
+                  "past_due",
+                  "canceled"
+                ]
+              },
+              "seats": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "used",
+                  "limit"
+                ],
+                "properties": {
+                  "used": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "regionLimit": {
+                "type": "integer",
+                "nullable": true,
+                "description": "null = every region"
+              },
+              "dataAccess": {
+                "type": "boolean",
+                "description": "false once a paid subscription is canceled (analytics answer 402)"
+              },
+              "hasBillingAccount": {
+                "type": "boolean"
+              },
+              "canManage": {
+                "type": "boolean"
+              },
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "stripe",
+                  "fake"
+                ]
+              },
+              "offers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "plan",
+                    "seats",
+                    "regions"
+                  ],
+                  "properties": {
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "pro",
+                        "enterprise"
+                      ]
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "regions": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "pro",
+              "enterprise"
+            ]
+          }
+        }
+      },
+      "RedirectUrl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "WebhookReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "received",
+          "outcome"
+        ],
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "duplicate",
+              "ignored"
+            ]
+          }
+        }
+      },
+      "SpotSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "city",
+          "countryCode",
+          "adminAreaCode",
+          "lat",
+          "lng",
+          "timezone",
+          "seabed",
+          "breakType"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "adminAreaCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10,
+            "description": "First-level admin area (FR departement, ES provincia...)"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Europe/Paris"
+          },
+          "seabed": {
+            "type": "string",
+            "enum": [
+              "sand",
+              "rock",
+              "reef",
+              "mixed",
+              "unknown"
+            ]
+          },
+          "breakType": {
+            "type": "string",
+            "enum": [
+              "beach",
+              "reef",
+              "point",
+              "rivermouth",
+              "other"
+            ]
+          }
+        }
+      },
+      "ReviewSpot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "city",
+          "countryCode",
+          "adminAreaCode",
+          "lat",
+          "lng",
+          "timezone",
+          "seabed",
+          "breakType",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "adminAreaCode": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "seabed": {
+            "type": "string",
+            "enum": [
+              "sand",
+              "rock",
+              "reef",
+              "mixed",
+              "unknown"
+            ]
+          },
+          "breakType": {
+            "type": "string",
+            "enum": [
+              "beach",
+              "reef",
+              "point",
+              "rivermouth",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "verified",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReviewSpotEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spot"
+        ],
+        "properties": {
+          "spot": {
+            "$ref": "#/components/schemas/ReviewSpot"
+          }
+        }
+      },
+      "ReviewSpotList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSpot"
+            }
+          }
+        }
+      },
+      "ReviewSpotPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSpot"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ReviewSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "startedAt",
+          "endedAt",
+          "createdAt",
+          "pollutionLevel",
+          "pollutionTypes",
+          "notes",
+          "reviewStatus",
+          "spot",
+          "photos"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pollutionLevel": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "moderate",
+              "high"
+            ]
+          },
+          "pollutionTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debris",
+                "chemical",
+                "bacteriological"
+              ]
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "not_flagged",
+              "unreviewed",
+              "validated",
+              "rejected"
+            ]
+          },
+          "spot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "city",
+              "countryCode",
+              "adminAreaCode"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "countryCode": {
+                "type": "string"
+              },
+              "adminAreaCode": {
+                "type": "string"
+              }
+            }
+          },
+          "photos": {
+            "type": "array",
+            "description": "Pollution photos (task 015), viewable by moderators of the region",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReviewSessionEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "surfSession"
+        ],
+        "properties": {
+          "surfSession": {
+            "$ref": "#/components/schemas/ReviewSession"
+          }
+        }
+      },
+      "ReviewSessionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSession"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ModerationScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "allRegions",
+          "regions"
+        ],
+        "properties": {
+          "allRegions": {
+            "type": "boolean"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "countryCode",
+                "adminAreaCode"
+              ],
+              "properties": {
+                "countryCode": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]{2}$"
+                },
+                "adminAreaCode": {
+                  "type": "string",
+                  "maxLength": 10,
+                  "description": "`*` = the whole country"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Moderator": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "regions"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "countryCode",
+                "adminAreaCode"
+              ],
+              "properties": {
+                "countryCode": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]{2}$"
+                },
+                "adminAreaCode": {
+                  "type": "string",
+                  "maxLength": 10,
+                  "description": "`*` = the whole country"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ModeratorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "moderator"
+        ],
+        "properties": {
+          "moderator": {
+            "$ref": "#/components/schemas/Moderator"
+          }
+        }
+      },
+      "ModeratorList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Moderator"
+            }
+          }
+        }
+      },
+      "ModeratorRegions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "regions"
+        ],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "countryCode",
+                "adminAreaCode"
+              ],
+              "properties": {
+                "countryCode": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]{2}$"
+                },
+                "adminAreaCode": {
+                  "type": "string",
+                  "maxLength": 10,
+                  "description": "`*` = the whole country"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CreateModeratorRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "regions"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "regions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "countryCode",
+                "adminAreaCode"
+              ],
+              "properties": {
+                "countryCode": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]{2}$"
+                },
+                "adminAreaCode": {
+                  "type": "string",
+                  "maxLength": 10,
+                  "description": "`*` = the whole country"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Photo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "surfSessionId",
+          "mimeType",
+          "width",
+          "height",
+          "bytes",
+          "createdAt",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "surfSessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/webp",
+              "image/jpeg"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "description": "GET path of the image (same origin, cookie auth)"
+          }
+        }
+      },
+      "PhotoEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "photo"
+        ],
+        "properties": {
+          "photo": {
+            "$ref": "#/components/schemas/Photo"
+          }
+        }
+      },
+      "PhotoList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            }
+          }
+        }
+      },
+      "LogbookSummaryEnvelope": {
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "required": [
+              "sessions",
+              "minutes",
+              "spots",
+              "pollutionReports",
+              "offSeasonSessions",
+              "offSeasonMinutes",
+              "firstSessionAt",
+              "byMonth",
+              "favoriteSpot",
+              "recent"
+            ],
+            "properties": {
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "spots": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Distinct spots surfed"
+              },
+              "pollutionReports": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Sessions where pollution other than none was reported"
+              },
+              "offSeasonSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Sessions started outside the bathing season (UTC months June-September are the season)"
+              },
+              "offSeasonMinutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "firstSessionAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "byMonth": {
+                "type": "array",
+                "minItems": 12,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "month",
+                    "sessions",
+                    "minutes"
+                  ],
+                  "properties": {
+                    "month": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}$"
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "favoriteSpot": {
+                "type": "object",
+                "nullable": true,
+                "required": [
+                  "id",
+                  "name",
+                  "sessions"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "sessions": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "recent": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "description": "Session, as in contracts/openapi/surf-sessions.yaml"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotSignalList": {
+        "type": "object",
+        "required": [
+          "recentHours",
+          "items"
+        ],
+        "properties": {
+          "recentHours": {
+            "type": "integer",
+            "example": 72
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "spotId",
+                "reports",
+                "latestAt"
+              ],
+              "properties": {
+                "spotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reports": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "latestAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SpotSignalEnvelope": {
+        "type": "object",
+        "required": [
+          "signal"
+        ],
+        "properties": {
+          "signal": {
+            "type": "object",
+            "required": [
+              "spotId",
+              "recentHours",
+              "trendDays",
+              "recentReports",
+              "latestReportAt",
+              "sessions",
+              "pollutionReports",
+              "types",
+              "health"
+            ],
+            "properties": {
+              "spotId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "recentHours": {
+                "type": "integer"
+              },
+              "trendDays": {
+                "type": "integer"
+              },
+              "recentReports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "latestReportAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pollutionReports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "types": {
+                "type": "object",
+                "required": [
+                  "debris",
+                  "chemical",
+                  "bacteriological"
+                ],
+                "properties": {
+                  "debris": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "chemical": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bacteriological": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "health": {
+                "type": "object",
+                "nullable": true,
+                "required": [
+                  "minGroupSize",
+                  "suppressed"
+                ],
+                "properties": {
+                  "minGroupSize": {
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "type": "boolean"
+                  },
+                  "reports": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "otitis": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "gastroenteritis": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "skinIrritation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "none": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -1081,6 +7084,10 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "refreshToken"
+      },
+      "jobsToken": {
+        "type": "http",
+        "scheme": "bearer"
       }
     },
     "parameters": {

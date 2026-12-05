@@ -4,7 +4,7 @@
  */
 import { InMemoryRefreshTokenStore } from './inMemoryRefreshTokenStore';
 import { InMemoryUserStore } from './inMemoryUserStore';
-import { FixedClock, SequenceIds, fakeHasher, silentLogger } from './testDoubles';
+import { FixedClock, SequenceIds, fakeHasher, noMemberships, silentLogger } from './testDoubles';
 import type { User } from '../../src/domain/entities/User';
 import { CryptoSecureTokenGenerator } from '../../src/infrastructure/security/CryptoSecureTokenGenerator';
 import { JwtAccessTokenService } from '../../src/infrastructure/security/JwtAccessTokenService';
@@ -42,7 +42,7 @@ export function authTestKit(): IAuthTestKit {
     clock,
     accessTokens,
     secureTokens,
-    login: new LoginUseCase(users, fakeHasher, issue, silentLogger),
+    login: new LoginUseCase(users, fakeHasher, issue, silentLogger, noMemberships),
     refresh: new RefreshSessionUseCase(refreshTokens, users, secureTokens, issue, clock, silentLogger),
     logout: new LogoutUseCase(refreshTokens, secureTokens, clock, silentLogger),
     addUser: async (overrides = {}) => {

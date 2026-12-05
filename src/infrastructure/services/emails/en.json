@@ -24,5 +24,34 @@
     ],
     "label": "Choose a new password",
     "ignore": "If you did not ask for this, ignore this email: your password stays the same."
+  },
+  "healthReminder": {
+    "subject": "How did you feel after your session? - Neptune",
+    "greeting": "Hello {{name}},",
+    "lines": [
+      "You logged a session on Neptune yesterday. How did you feel afterwards? Your answer (30 seconds) helps link water quality and watermen health.",
+      "You agreed to share this health information; you can withdraw your consent at any time in your account."
+    ],
+    "label": "Answer the check-in",
+    "ignore": "If you felt fine, you can answer \"no symptoms\". If you do not want these reminders, withdraw the health consent in your account."
+  },
+  "organizationInvite": {
+    "subject": "You are invited to join {{organization}} on Neptune",
+    "lines": [
+      "You are invited to join {{organization}} on Neptune, the logbook watermen use to share water-quality observations with associations.",
+      "Sign in (or create your account with this email address), then open the link below. It is valid for 7 days."
+    ],
+    "label": "Join {{organization}}",
+    "ignore": "If you did not expect this invitation, you can ignore this email."
+  },
+  "accountDeletion": {
+    "subject": "Your Neptune account will be deleted",
+    "greeting": "Hello {{name}},",
+    "lines": [
+      "We received your request to delete your Neptune account. You are signed out everywhere and can no longer sign in.",
+      "Your profile, health check-ins and organization membership will be erased on {{date}}. Your surf sessions stay in the anonymous statistics, without any link to you."
+    ],
+    "label": "Neptune",
+    "ignore": "If you did not ask for this, reply to this email right away."
   }
 }

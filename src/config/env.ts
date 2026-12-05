@@ -50,6 +50,18 @@ const envSchema = z.object({
   ASSISTANT_API_KEY: z.string().min(10).optional(),
   ASSISTANT_MODEL: z.string().regex(/^[a-z0-9.-]{3,60}$/).default('gemini-3.5-flash-lite'),
   ASSISTANT_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://generativelanguage.googleapis.com'),
+  // Health check-ins (task 009, Q-008): off unless explicitly true. Stays false in production until the DPIA review.
+  HEALTH_FEATURES_ENABLED: booleanString.default(false),
+  // Bearer token of POST /v1/internal/jobs/daily (task 009). Unset = the route answers 401 (fail closed).
+  JOBS_TOKEN: z.string().min(32).optional(),
+  // Billing (task 012). Without STRIPE_SECRET_KEY the FakeBillingGateway is used (local flow, no payment).
+  // Price ids are created by the owner in Stripe; the code stores no price.
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_/).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  STRIPE_PRICE_PRO: z.string().startsWith('price_').optional(),
+  STRIPE_PRICE_ENTERPRISE: z.string().startsWith('price_').optional(),
+  // Pollution photos (task 015, ADR 0010): total bytes of session_photos may not exceed this budget (Neon free).
+  PHOTO_STORAGE_BUDGET_MB: z.coerce.number().int().min(1).max(10000).default(150),
   TRUST_PROXY: z.union([z.enum(['true', 'false']).transform((v) => v === 'true'), z.coerce.number().int().min(0).max(5)]).default(false),
 });
 
@@ -74,8 +86,15 @@ export interface IAppConfig {
   };
   readonly forecast: { readonly weatherBaseUrl: string; readonly marineBaseUrl: string };
   readonly trustProxy: boolean | number;
+  readonly features: { readonly health: boolean };
+  /** Photo storage budget in bytes (ADR 0010). */
+  readonly photoBudgetBytes: number;
+  /** null = the daily jobs route refuses every call. */
+  readonly jobsToken: string | null;
   /** null = no API key: the assistant is switched off. */
   readonly assistant: { readonly apiKey: string; readonly model: string; readonly baseUrl: string } | null;
+  /** null = no STRIPE_SECRET_KEY: the fake billing gateway runs (no payment). */
+  readonly stripe: { readonly secretKey: string; readonly webhookSecret: string; readonly prices: { readonly pro: string; readonly enterprise: string } } | null;
   readonly mail: {
     readonly appBaseUrl: string;
     readonly from: string;
@@ -91,6 +110,12 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     throw new Error(`Invalid environment configuration:\n- ${keys.join('\n- ')}`);
   }
   const env = parsed.data;
+  if (env.NODE_ENV === 'production' && env.JOBS_TOKEN && PLACEHOLDER_SECRET.test(env.JOBS_TOKEN)) {
+    throw new Error('Invalid environment configuration:\n- JOBS_TOKEN: placeholder value refused in production');
+  }
+  if (env.STRIPE_SECRET_KEY && !(env.STRIPE_WEBHOOK_SECRET && env.STRIPE_PRICE_PRO && env.STRIPE_PRICE_ENTERPRISE)) {
+    throw new Error('Invalid environment configuration:\n- STRIPE_SECRET_KEY: needs STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO and STRIPE_PRICE_ENTERPRISE');
+  }
   if (env.NODE_ENV === 'production' && PLACEHOLDER_SECRET.test(env.JWT_ACCESS_SECRET)) {
     throw new Error('Invalid environment configuration:\n- JWT_ACCESS_SECRET: placeholder value refused in production');
   }
@@ -111,9 +136,16 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     }),
     trustProxy: env.TRUST_PROXY,
+    features: Object.freeze({ health: env.HEALTH_FEATURES_ENABLED }),
+    photoBudgetBytes: env.PHOTO_STORAGE_BUDGET_MB * 1024 * 1024,
+    jobsToken: env.JOBS_TOKEN ?? null,
     assistant: env.ASSISTANT_API_KEY
       ? Object.freeze({ apiKey: env.ASSISTANT_API_KEY, model: env.ASSISTANT_MODEL, baseUrl: env.ASSISTANT_BASE_URL.replace(/\/+$/, '') })
       : null,
+    stripe:
+      env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.STRIPE_PRICE_PRO && env.STRIPE_PRICE_ENTERPRISE
+        ? Object.freeze({ secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET, prices: Object.freeze({ pro: env.STRIPE_PRICE_PRO, enterprise: env.STRIPE_PRICE_ENTERPRISE }) })
+        : null,
     forecast: Object.freeze({ weatherBaseUrl: env.OPEN_METEO_BASE_URL, marineBaseUrl: env.OPEN_METEO_MARINE_BASE_URL }),
     mail: Object.freeze({
       appBaseUrl: env.APP_BASE_URL.replace(/\/+$/, ''),

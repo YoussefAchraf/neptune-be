@@ -9,6 +9,53 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Security
+- Photo upload (027): only a non-empty Buffer body reaches the image parsers (controller and use case), closing
+  CodeQL type-confusion alerts on the raw upload.
+
+### Changed
+- Exports (011): the platform CSV export shares the anonymizing stream of the organization exports.
+- Organization analytics and exports (012): answer 402 SUBSCRIPTION_INACTIVE once a paid subscription is canceled.
+
+### Added
+- Advocacy report (023): GET /v1/orgs/{orgSlug}/analytics/advocacy?year= - exposure, contributors, pollution
+  and suppressed-safe health inside vs outside the bathing season, top off-season spots (analytics.yaml 1.1.0).
+- Off-season impact (022): the logbook summary adds offSeasonSessions / offSeasonMinutes (outside the June-
+  September bathing season, domain/constants/bathingSeason.ts; surf-sessions.yaml 1.2.0).
+- Spot water-quality signal (021): GET /v1/spots/signals and GET /v1/spots/{spotId}/signal - anonymous
+  pollution reports (72 h, 30 days) and symptoms from 5 reports; rejected sessions excluded (spots.yaml 1.2.0).
+- Logbook summary (016): GET /v1/surf-sessions/mine/summary - totals, last 12 UTC months, favourite spot and
+  the 5 latest sessions of the caller (contract surf-sessions.yaml 1.1.0).
+- Pollution photos (015, ADR 0010): POST/GET /v1/surf-sessions/{id}/photos, GET/DELETE /v1/photos/{photoId};
+  session_photos (bytea), magic-byte + header checks, Exif/XMP/IPTC stripped, 3 per session, 300 kB, budget
+  PHOTO_STORAGE_BUDGET_MB (409 PHOTO_STORAGE_FULL), ETag/304; photos queue the session for moderation, appear
+  in the moderator view and the GDPR export, and are deleted by the purge. Bodies above a parser limit now
+  answer 413 PAYLOAD_TOO_LARGE instead of 500.
+- Moderation (014): POST /v1/spots (pending suggestions, 10/h) and GET /v1/spots/submissions; moderator
+  regions (moderator_regions); /v1/moderation scope, spot queue (approve/reject) and flagged pollution report
+  queue (validate/reject, no user identity), keyset pages, audit logs; super admin /v1/admin/moderators.
+- Health check-ins (009): PUT/DELETE /v1/account/health-consent (withdrawal deletes past reports), GET
+  /v1/health-follow-ups/pending, PUT /v1/health-follow-ups/{surfSessionId}, public GET /v1/features, all behind
+  HEALTH_FEATURES_ENABLED (404 when off). POST /v1/internal/jobs/daily (Bearer JOBS_TOKEN): idempotent reminder
+  emails 24-48 h after a session and expired token cleanup; `npm run jobs:daily`; manual-only daily workflow.
+- Organizations (010): super admin tenant management (/v1/admin/organizations), organization shell, members,
+  roles and invites under /v1/orgs/{orgSlug} (unknown slug and non-member -> same 404), POST
+  /v1/org-invites/accept, invite emails (EN / FR), seat limits per plan (new code SEAT_LIMIT_REACHED), whoami and
+  login return the membership, and forced row level security on tenant tables (withTenant / withRlsBypass).
+- Organization analytics (011): GET /v1/orgs/{orgSlug}/analytics/{summary,spots,exposure-by-month,products,
+  pollution,health} over the organization regions (health months under 5 reports suppressed) and anonymized
+  exports surf-sessions.csv / .geojson audited with the organization; index surf_sessions(started_at);
+  `npm run db:seed-load` (dev load data).
+- Billing (012): GET /v1/orgs/{orgSlug}/billing, admin checkout and portal sessions (Stripe SDK 23.2.0, or a fake
+  gateway without STRIPE_SECRET_KEY), signature-verified idempotent POST /v1/webhooks/stripe mirroring plan and
+  status (stripe_events), new code SUBSCRIPTION_INACTIVE, STRIPE_* configuration.
+- GDPR (013): GET /v1/account/export (JSON attachment of every personal data section, 5 per hour) and POST
+  /v1/account/deletion (password, last-admin rule, sessions revoked, confirmation email); sign-in answers 403
+  ACCOUNT_DELETED (new code); daily job step accountPurge erases users 30 days after the request (admin handed
+  over, sessions kept anonymous).
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

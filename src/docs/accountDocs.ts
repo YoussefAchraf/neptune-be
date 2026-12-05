@@ -303,10 +303,182 @@ export const accountPaths = {
         }
       }
     }
+  },
+  "/account/export": {
+    "get": {
+      "tags": [
+        "account"
+      ],
+      "operationId": "exportAccountData",
+      "summary": "Download all personal data of the caller (GDPR Art. 15 / 20)",
+      "description": "JSON file (Content-Disposition attachment): profile, surf sessions, health follow-ups, organization\nmembership. Rate limited to 5 per hour per user. Never includes password hash or tokens.\n",
+      "security": [
+        {
+          "accessCookie": []
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The caller's data",
+          "headers": {
+            "Content-Disposition": {
+              "description": "attachment; filename=\"neptune-account-export.json\"",
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountExport"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthenticated"
+        },
+        "429": {
+          "$ref": "#/components/responses/RateLimited"
+        }
+      }
+    }
+  },
+  "/account/deletion": {
+    "post": {
+      "tags": [
+        "account"
+      ],
+      "operationId": "requestAccountDeletion",
+      "summary": "Delete the caller's account (GDPR Art. 17)",
+      "description": "Requires the password (wrong one -> 422, details.fields.password = \"validation.currentPassword\").\nImmediately disables sign-in and revokes all sessions (cookies cleared); the purge job deletes the\nuser within 30 days: surf sessions are kept with userId NULL, memberships and tokens are deleted,\nhealth follow-ups deleted (Q-008 b). The only org admin of an organization that has other members gets\n409 CONFLICT until another admin exists. Sign-in then answers 403 ACCOUNT_DELETED. A confirmation email\n(language from Accept-Language, fr by default) gives the purge day.\n",
+      "security": [
+        {
+          "accessCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/CsrfHeader"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountDeletionRequest"
+            }
+          }
+        }
+      },
+      "responses": {
+        "202": {
+          "description": "Deletion scheduled; auth cookies cleared."
+        },
+        "400": {
+          "$ref": "#/components/responses/MalformedJson"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthenticated"
+        },
+        "403": {
+          "$ref": "#/components/responses/CsrfInvalid"
+        },
+        "409": {
+          "$ref": "#/components/responses/Conflict"
+        },
+        "422": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "429": {
+          "$ref": "#/components/responses/RateLimited"
+        }
+      }
+    }
   }
 } as const;
 
 export const accountSchemas = {
+  "AccountDeletionRequest": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "password"
+    ],
+    "properties": {
+      "password": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    }
+  },
+  "AccountExport": {
+    "type": "object",
+    "required": [
+      "exportedAt",
+      "user",
+      "surfSessions",
+      "healthFollowUps",
+      "consents",
+      "emailVerifiedAt",
+      "organizationMembership",
+      "spotSubmissions"
+    ],
+    "description": "Full personal data (task 013). surfSessions items: id, spot {id, name, city}, times, durationMinutes,\ncrowd, products, pollution, notes, forecastAtSession (conditions copy), reviewStatus, photos (metadata, task 015). Typed loosely here.\n",
+    "properties": {
+      "consents": {
+        "type": "object",
+        "properties": {
+          "healthConsentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "healthConsentVersion": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "emailVerifiedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "organizationMembership": {
+        "type": "object",
+        "nullable": true
+      },
+      "spotSubmissions": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "exportedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "user": {
+        "$ref": "#/components/schemas/User"
+      },
+      "surfSessions": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "healthFollowUps": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
   "RegisterRequest": {
     "type": "object",
     "additionalProperties": false,

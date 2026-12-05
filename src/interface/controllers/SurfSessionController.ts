@@ -7,6 +7,7 @@ import { AppError } from '../../domain/errors/AppError';
 import type { ISessionCursor } from '../../domain/interfaces/ISurfSessionRepository';
 import type { CreateSessionUseCase } from '../../use-cases/surf-sessions/commands/CreateSessionUseCase';
 import type { UpdateSessionUseCase } from '../../use-cases/surf-sessions/commands/UpdateSessionUseCase';
+import type { GetLogbookSummaryUseCase } from '../../use-cases/surf-sessions/queries/GetLogbookSummaryUseCase';
 import type { GetSessionUseCase } from '../../use-cases/surf-sessions/queries/GetSessionUseCase';
 import type { ListSessionsUseCase } from '../../use-cases/surf-sessions/queries/ListSessionsUseCase';
 import type { SessionInput } from '../../use-cases/surf-sessions/SessionInput';
@@ -25,7 +26,8 @@ function decodeCursor(cursor: string): ISessionCursor {
 
 export class SurfSessionController {
   constructor(private readonly createSession: CreateSessionUseCase, private readonly listSessions: ListSessionsUseCase,
-    private readonly getSession: GetSessionUseCase, private readonly updateSession: UpdateSessionUseCase) {}
+    private readonly getSession: GetSessionUseCase, private readonly updateSession: UpdateSessionUseCase,
+    private readonly getSummary: GetLogbookSummaryUseCase) {}
 
   async create(_req: Request, res: Response): Promise<void> {
     const { userId } = authenticatedUser(res);
@@ -48,5 +50,23 @@ export class SurfSessionController {
     const { id } = validatedInput<{ id: string }>(res, 'params');
     const session = await this.updateSession.execute(userId, id, validatedInput<Partial<SessionInput>>(res, 'body'));
     res.json({ session: presentSession(session) });
+  }
+
+  async summary(_req: Request, res: Response): Promise<void> {
+    const summary = await this.getSummary.execute(authenticatedUser(res).userId);
+    res.set('Cache-Control', 'no-store').json({
+      summary: {
+        sessions: summary.sessions,
+        minutes: summary.minutes,
+        spots: summary.spots,
+        pollutionReports: summary.pollutionReports,
+        offSeasonSessions: summary.offSeasonSessions,
+        offSeasonMinutes: summary.offSeasonMinutes,
+        firstSessionAt: summary.firstSessionAt?.toISOString() ?? null,
+        byMonth: summary.byMonth,
+        favoriteSpot: summary.favoriteSpot,
+        recent: summary.recent.map(presentSession),
+      },
+    });
   }
 }

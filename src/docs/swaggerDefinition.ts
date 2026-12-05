@@ -6,8 +6,16 @@
  *          check only fails on real changes.
  */
 import { accountParameters, accountPaths, accountResponses, accountSchemas } from './accountDocs';
+import { analyticsPaths, analyticsSchemas } from './analyticsDocs';
 import { assistantPaths, assistantSchemas } from './assistantDocs';
 import { authPaths, authSchemas, authSecuritySchemes } from './authDocs';
+import { billingPaths, billingSchemas } from './billingDocs';
+import { healthPaths, healthSchemas, healthSecuritySchemes } from './healthDocs';
+import { logbookPaths, logbookSchemas } from './logbookDocs';
+import { moderationPaths, moderationSchemas } from './moderationDocs';
+import { organizationPaths, organizationSchemas } from './organizationDocs';
+import { photoPaths, photoSchemas } from './photoDocs';
+import { spotSignalPaths, spotSignalSchemas } from './spotSignalDocs';
 
 const ERROR_CODE_VALUES = [
   'VALIDATION_FAILED',
@@ -21,6 +29,11 @@ const ERROR_CODE_VALUES = [
   'TOKEN_INVALID',
   'EMAIL_NOT_VERIFIED',
   'CONSENT_REQUIRED',
+  'SEAT_LIMIT_REACHED',
+  'SUBSCRIPTION_INACTIVE',
+  'ACCOUNT_DELETED',
+  'PAYLOAD_TOO_LARGE',
+  'PHOTO_STORAGE_FULL',
   'FORECAST_UNAVAILABLE',
   'ASSISTANT_UNAVAILABLE',
   'INTERNAL_ERROR',
@@ -34,6 +47,14 @@ export const swaggerSpec = {
     ...authPaths,
     ...accountPaths,
     ...assistantPaths,
+    ...healthPaths,
+    ...organizationPaths,
+    ...analyticsPaths,
+    ...billingPaths,
+    ...moderationPaths,
+    ...photoPaths,
+    ...logbookPaths,
+    ...spotSignalPaths,
   },
   components: {
     schemas: {
@@ -49,9 +70,18 @@ export const swaggerSpec = {
       ...authSchemas,
       ...accountSchemas,
       ...assistantSchemas,
+      ...healthSchemas,
+      ...organizationSchemas,
+      ...analyticsSchemas,
+      ...billingSchemas,
+      ...moderationSchemas,
+      ...photoSchemas,
+      ...logbookSchemas,
+      ...spotSignalSchemas,
     },
     securitySchemes: {
       ...authSecuritySchemes,
+      ...healthSecuritySchemes,
     },
     parameters: accountParameters,
     responses: {

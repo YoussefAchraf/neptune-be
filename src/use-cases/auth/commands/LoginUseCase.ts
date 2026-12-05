@@ -4,12 +4,14 @@
  * PATTERN  Command use case: write port lookup -> password check -> account state checks -> IssueSessionUseCase.
  * RULES    No user enumeration: unknown email and wrong password give the SAME error, and an unknown email
  *          still pays one password verification (against a dummy hash) so timing does not reveal accounts.
- *          403 only AFTER a correct password: FORBIDDEN (disabled) or EMAIL_NOT_VERIFIED. Never log the email.
+ *          403 only AFTER a correct password: FORBIDDEN (disabled), ACCOUNT_DELETED (deletion pending, task 013)
+ *          or EMAIL_NOT_VERIFIED. Never log the email.
  */
 import type { ISessionTokens, IssueSessionUseCase } from './IssueSessionUseCase';
 import { AppError } from '../../../domain/errors/AppError';
 import { ERROR_CODES } from '../../../domain/errors/errorCodes';
 import type { ILogger } from '../../../domain/interfaces/ILogger';
+import type { IMembershipLookup } from '../../../domain/interfaces/IOrganizationRepository';
 import type { IPasswordHasher } from '../../../domain/interfaces/IPasswordHasher';
 import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { toCurrentUserView } from '../queries/GetCurrentUserUseCase';
@@ -21,7 +23,7 @@ export interface ILoginCommand {
 }
 
 export interface ILoginResult {
-  /** Same view as GET /whoami so the client gets one user shape (organization joins in task 010). */
+  /** Same view as GET /whoami so the client gets one user shape (with the organization, task 010). */
   user: ICurrentUserView;
   tokens: ISessionTokens;
 }
@@ -36,6 +38,7 @@ export class LoginUseCase {
     private readonly hasher: IPasswordHasher,
     private readonly issueSession: IssueSessionUseCase,
     private readonly logger: ILogger,
+    private readonly memberships: IMembershipLookup,
   ) {}
 
   async execute(command: ILoginCommand): Promise<ILoginResult> {
@@ -47,11 +50,12 @@ export class LoginUseCase {
     }
     if (!(await this.hasher.verify(command.password, user.passwordHash))) throw invalidCredentials();
     if (user.status === 'disabled') throw AppError.forbidden('Account disabled');
+    if (user.isDeletionRequested) throw AppError.accountDeleted();
     if (!user.isEmailVerified) throw new AppError(ERROR_CODES.EMAIL_NOT_VERIFIED, 'Email address not verified', 403);
 
     const tokens = await this.issueSession.execute({ userId: user.id, platformRole: user.platformRole });
     this.logger.info('auth.login', { userId: user.id });
-    return { user: toCurrentUserView(user), tokens };
+    return { user: toCurrentUserView(user, await this.memberships.findMembershipOf(user.id)), tokens };
   }
 }
 

@@ -54,25 +54,29 @@ enum WaterSport {
 }
 
 model User {
-  exportAudits ExportAudit[]
-  surfSessions SurfSession[]
-  id                   String         @id @db.Uuid
-  email                String         @unique @db.VarChar(254) // stored lowercase by the User entity
-  passwordHash         String         @map("password_hash")
-  displayName          String         @map("display_name") @db.VarChar(50)
-  platformRole         PlatformRole   @default(waterman) @map("platform_role")
-  status               UserStatus     @default(active)
-  emailVerifiedAt      DateTime?      @map("email_verified_at") @db.Timestamptz(3)
-  preferredSport       WaterSport?    @map("preferred_sport")
-  homeRegion           String?        @map("home_region") @db.VarChar(100)
-  healthConsentAt      DateTime?      @map("health_consent_at") @db.Timestamptz(3)
-  healthConsentVersion String?        @map("health_consent_version") @db.VarChar(20)
-  deletionRequestedAt  DateTime?      @map("deletion_requested_at") @db.Timestamptz(3)
-  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  exportAudits         ExportAudit[]
+  surfSessions         SurfSession[]
+  healthFollowUps      HealthFollowUp[]
+  organizationMember   OrganizationMember?
+  sentInvites          OrganizationInvite[]
+  id                   String               @id @db.Uuid
+  email                String               @unique @db.VarChar(254) // stored lowercase by the User entity
+  passwordHash         String               @map("password_hash")
+  displayName          String               @map("display_name") @db.VarChar(50)
+  platformRole         PlatformRole         @default(waterman) @map("platform_role")
+  status               UserStatus           @default(active)
+  emailVerifiedAt      DateTime?            @map("email_verified_at") @db.Timestamptz(3)
+  preferredSport       WaterSport?          @map("preferred_sport")
+  homeRegion           String?              @map("home_region") @db.VarChar(100)
+  healthConsentAt      DateTime?            @map("health_consent_at") @db.Timestamptz(3)
+  healthConsentVersion String?              @map("health_consent_version") @db.VarChar(20)
+  deletionRequestedAt  DateTime?            @map("deletion_requested_at") @db.Timestamptz(3)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens        RefreshToken[]
   emailTokens          EmailToken[]
 
+  moderatorRegions ModeratorRegion[]
   submittedSpots Spot[] @relation("SubmittedSpots")
   verifiedSpots  Spot[] @relation("VerifiedSpots")
 
@@ -150,7 +154,7 @@ enum SpotStatus {
 }
 
 model Spot {
-  surfSessions SurfSession[]
+  surfSessions  SurfSession[]
   id            String        @id @db.Uuid
   name          String        @db.VarChar(100)
   city          String        @db.VarChar(100)
@@ -175,15 +179,16 @@ model Spot {
   @@index([status, lat, lng])
   @@index([submittedBy])
   @@index([verifiedBy])
+  @@index([status, createdAt]) // moderation queue of pending spots (task 014)
   @@map("spots")
 }
 
 model SpotForecast {
-  spotId String @id @map("spot_id") @db.Uuid
+  spotId    String   @id @map("spot_id") @db.Uuid
   fetchedAt DateTime @map("fetched_at") @db.Timestamptz(3)
-  source String
-  hours Json
-  spot Spot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  source    String
+  hours     Json
+  spot      Spot     @relation(fields: [spotId], references: [id], onDelete: Cascade)
 
   @@map("spot_forecasts")
 }
@@ -221,33 +226,59 @@ enum SessionReviewStatus {
 }
 
 model SurfSession {
-  id String @id @db.Uuid
-  userId String? @map("user_id") @db.Uuid
-  spotId String @map("spot_id") @db.Uuid
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-  spot Spot @relation(fields: [spotId], references: [id], onDelete: Restrict)
-  startedAt DateTime @map("started_at") @db.Timestamptz(3)
-  endedAt DateTime @map("ended_at") @db.Timestamptz(3)
-  durationMinutes Int @map("duration_minutes")
-  swimmersCount Int? @map("swimmers_count")
-  watermenCount Int? @map("watermen_count")
-  fishingBoatsCount Int? @map("fishing_boats_count")
-  leisureBoatsCount Int? @map("leisure_boats_count")
-  sailingBoatsCount Int? @map("sailing_boats_count")
-  productsUsed SessionProduct[] @map("products_used")
-  productsOther String? @map("products_other") @db.VarChar(100)
-  pollutionLevel SessionPollutionLevel @map("pollution_level")
-  pollutionTypes SessionPollutionType[] @map("pollution_types")
-  notes String? @db.VarChar(500)
-  forecastAtSession Json? @map("forecast_at_session")
-  reviewStatus SessionReviewStatus @map("review_status")
-  healthReminderSentAt DateTime? @map("health_reminder_sent_at") @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                   String                 @id @db.Uuid
+  userId               String?                @map("user_id") @db.Uuid
+  spotId               String                 @map("spot_id") @db.Uuid
+  user                 User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  spot                 Spot                   @relation(fields: [spotId], references: [id], onDelete: Restrict)
+  startedAt            DateTime               @map("started_at") @db.Timestamptz(3)
+  endedAt              DateTime               @map("ended_at") @db.Timestamptz(3)
+  durationMinutes      Int                    @map("duration_minutes")
+  swimmersCount        Int?                   @map("swimmers_count")
+  watermenCount        Int?                   @map("watermen_count")
+  fishingBoatsCount    Int?                   @map("fishing_boats_count")
+  leisureBoatsCount    Int?                   @map("leisure_boats_count")
+  sailingBoatsCount    Int?                   @map("sailing_boats_count")
+  productsUsed         SessionProduct[]       @map("products_used")
+  productsOther        String?                @map("products_other") @db.VarChar(100)
+  pollutionLevel       SessionPollutionLevel  @map("pollution_level")
+  pollutionTypes       SessionPollutionType[] @map("pollution_types")
+  notes                String?                @db.VarChar(500)
+  forecastAtSession    Json?                  @map("forecast_at_session")
+  reviewStatus         SessionReviewStatus    @map("review_status")
+  healthReminderSentAt DateTime?              @map("health_reminder_sent_at") @db.Timestamptz(3)
+  healthFollowUp       HealthFollowUp?
+  photos               SessionPhoto[]
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
   @@index([spotId, startedAt])
+  @@index([startedAt]) // organization analytics and exports scan a date range across spots (task 011)
   @@map("surf_sessions")
+}
+
+// Task 009 (GDPR Art. 9, ADR 0007, Q-008): one symptom report per surf session, only with health consent.
+enum HealthSymptom {
+  otitis
+  gastroenteritis
+  skin_irritation
+  none
+
+  @@map("health_symptom")
+}
+
+model HealthFollowUp {
+  id            String          @id @db.Uuid
+  surfSessionId String          @unique @map("surf_session_id") @db.Uuid
+  userId        String          @map("user_id") @db.Uuid
+  symptoms      HealthSymptom[]
+  reportedAt    DateTime        @map("reported_at") @db.Timestamptz(3)
+  surfSession   SurfSession     @relation(fields: [surfSessionId], references: [id], onDelete: Cascade)
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId]) // consent withdrawal deletes every follow-up of the user
+  @@map("health_follow_ups")
 }
 
 model ExportAudit {
@@ -262,4 +293,131 @@ model ExportAudit {
 
   @@index([userId])
   @@map("export_audits")
+}
+
+// Task 010 - organizations (tenants), ADR 0006 + contracts/domain-model.md. Tenant-owned tables
+// (organization_regions, organization_members, organization_invites, export_audits) have FORCED row level
+// security: rows are visible only when app.organization_id matches, or app.bypass_rls = on (super admin and
+// system paths). See src/infrastructure/database/tenantScope.ts and the 010 migration.
+enum OrganizationPlan {
+  ngo_free
+  pro
+  enterprise
+
+  @@map("organization_plan")
+}
+
+enum SubscriptionStatus {
+  none
+  trialing
+  active
+  past_due
+  canceled
+
+  @@map("subscription_status")
+}
+
+enum OrgRole {
+  analyst
+  admin
+
+  @@map("org_role")
+}
+
+model Organization {
+  id                   String               @id @db.Uuid
+  name                 String               @db.VarChar(120)
+  slug                 String               @unique @db.VarChar(50)
+  plan                 OrganizationPlan
+  subscriptionStatus   SubscriptionStatus   @default(none) @map("subscription_status")
+  stripeCustomerId     String?              @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?              @unique @map("stripe_subscription_id")
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  regions              OrganizationRegion[]
+  members              OrganizationMember[]
+  invites              OrganizationInvite[]
+
+  @@map("organizations")
+}
+
+model OrganizationRegion {
+  organizationId String       @map("organization_id") @db.Uuid
+  countryCode    String       @map("country_code") @db.Char(2)
+  adminAreaCode  String       @map("admin_area_code") @db.VarChar(10)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, countryCode, adminAreaCode])
+  @@map("organization_regions")
+}
+
+model OrganizationMember {
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @unique @map("user_id") @db.Uuid // v1: one organization per user
+  orgRole        OrgRole      @map("org_role")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, userId])
+  @@map("organization_members")
+}
+
+// One pending invite per (organization, email): partial unique index in the migration (accepted_at IS NULL).
+model OrganizationInvite {
+  id             String       @id @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  email          String       @db.VarChar(254)
+  orgRole        OrgRole      @map("org_role")
+  tokenHash      String       @unique @map("token_hash") @db.Char(64)
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?    @map("accepted_at") @db.Timestamptz(3)
+  invitedBy      String?      @map("invited_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviter        User?        @relation(fields: [invitedBy], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([invitedBy])
+  @@map("organization_invites")
+}
+
+/// Stripe webhook events already processed (task 012): the primary key makes delivery idempotent.
+model StripeEvent {
+  eventId     String   @id @map("event_id") @db.VarChar(255)
+  type        String   @db.VarChar(100)
+  processedAt DateTime @map("processed_at") @db.Timestamptz(3)
+
+  @@map("stripe_events")
+}
+
+// Task 014 (Q-010 c): the coastal areas a moderator reviews - same region model as organizations (Q-006).
+// A moderator without rows sees nothing; super admins see every region.
+model ModeratorRegion {
+  userId        String @map("user_id") @db.Uuid
+  countryCode   String @map("country_code") @db.Char(2)
+  adminAreaCode String @map("admin_area_code") @db.VarChar(10)
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, countryCode, adminAreaCode])
+  @@map("moderator_regions")
+}
+
+// Task 015 (ADR 0010): pollution photos in Postgres (bytea), compressed by the browser, metadata stripped by the
+// API. At most 3 per surf session (use case); a global byte budget (PHOTO_STORAGE_BUDGET_MB) caps the table.
+// Lists never select `data`.
+model SessionPhoto {
+  id            String      @id @db.Uuid
+  surfSessionId String      @map("surf_session_id") @db.Uuid
+  surfSession   SurfSession @relation(fields: [surfSessionId], references: [id], onDelete: Cascade)
+  data          Bytes
+  mimeType      String      @map("mime_type") @db.VarChar(20)
+  width         Int
+  height        Int
+  bytes         Int
+  sha256        String      @db.Char(64)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([surfSessionId, createdAt])
+  @@map("session_photos")
 }

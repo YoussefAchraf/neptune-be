@@ -49,6 +49,30 @@ export class AppError extends Error {
     return new AppError(ERROR_CODES.TOKEN_INVALID, 'Invalid or expired link', 400);
   }
 
+  static consentRequired(): AppError {
+    return new AppError(ERROR_CODES.CONSENT_REQUIRED, 'Health consent required', 403);
+  }
+
+  static seatLimitReached(): AppError {
+    return new AppError(ERROR_CODES.SEAT_LIMIT_REACHED, 'The organization has no seat left for its plan', 409);
+  }
+
+  static subscriptionInactive(): AppError {
+    return new AppError(ERROR_CODES.SUBSCRIPTION_INACTIVE, 'The organization subscription is canceled', 402);
+  }
+
+  static accountDeleted(): AppError {
+    return new AppError(ERROR_CODES.ACCOUNT_DELETED, 'This account is being deleted', 403);
+  }
+
+  static payloadTooLarge(): AppError {
+    return new AppError(ERROR_CODES.PAYLOAD_TOO_LARGE, 'The request body is too large', 413);
+  }
+
+  static photoStorageFull(): AppError {
+    return new AppError(ERROR_CODES.PHOTO_STORAGE_FULL, 'Photo storage is full for now', 409);
+  }
+
   static rateLimited(): AppError {
     return new AppError(ERROR_CODES.RATE_LIMITED, 'Too many requests', 429);
   }

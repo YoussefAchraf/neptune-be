@@ -158,10 +158,10 @@ lists use cursor pagination `{ "items": [], "nextCursor": string | null }`.
 <!-- AUTO-GENERATED:CHANGES:START -->
 <!-- Do not edit by hand: written by `npm run docs:readme` from docs/. -->
 
-**0.6.0 - 2026-12-05**
+**0.6.1 - 2026-12-05**
 
 _Added_
-- Terminal version (028): /v1/terminal/* text screens for curl (80 columns, ANSI colors, fr / en) - home,
+- Terminal at the backend root (030): curl on the backend URL gets the terminal screens (/, /spots, /spots/{spot},
 
 <!-- AUTO-GENERATED:CHANGES:END -->
 

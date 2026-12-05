@@ -36,6 +36,11 @@ export const CSRF_EXEMPT_PATHS: ReadonlySet<string> = new Set([
  */
 export const CSRF_EXEMPT_PREFIXES: readonly string[] = ['/v1/terminal/'];
 
+/** Paths outside /v1 are the terminal version at the site root (task 030): no cookie is read there either. */
+function isOutsideApi(path: string): boolean {
+  return !path.startsWith('/v1/');
+}
+
 export function sameToken(cookie: unknown, header: unknown): boolean {
   if (typeof cookie !== 'string' || typeof header !== 'string' || cookie.length === 0) return false;
   const a = Buffer.from(cookie);
@@ -51,7 +56,7 @@ export function hasValidCsrf(req: Request): boolean {
 
 export function csrfMiddleware(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    if (SAFE_METHODS.has(req.method) || CSRF_EXEMPT_PATHS.has(req.path.replace(/\/+$/, '')) || CSRF_EXEMPT_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+    if (SAFE_METHODS.has(req.method) || CSRF_EXEMPT_PATHS.has(req.path.replace(/\/+$/, '')) || CSRF_EXEMPT_PREFIXES.some((prefix) => req.path.startsWith(prefix)) || isOutsideApi(req.path)) {
       next();
       return;
     }

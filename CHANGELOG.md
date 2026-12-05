@@ -9,6 +9,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-05
+
+### Added
+- Terminal at the backend root (030): curl on the backend URL gets the terminal screens (/, /spots, /spots/{spot},
+  /signals, /help, /wave, POST /spots/{spot}/report) - the frontend is a Render static site and cannot route by
+  client; a browser on those paths is redirected (302) to the matching web page under APP_BASE_URL (text kept
+  while APP_BASE_URL is still local). /v1 and /health unchanged; CSRF never applies outside /v1.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added

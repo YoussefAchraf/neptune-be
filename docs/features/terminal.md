@@ -1,8 +1,8 @@
 ---
 feature: terminal
 title: Terminal version (curl)
-status: in-progress
-since: -
+status: released
+since: 0.6.0
 task: 028
 summary: The site answers command-line clients with Neptune as text on 80 columns - home, spots, one spot (forecast + water quality), alerts, help, an animated wave - and an anonymous pollution report that shows on the web map at once.
 endpoints: GET /v1/terminal/, GET /v1/terminal/spots, GET /v1/terminal/spots/{spot}, GET /v1/terminal/signals, GET /v1/terminal/help, GET /v1/terminal/wave, POST /v1/terminal/spots/{spot}/report

@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
 ### Added
 - Terminal version (028): /v1/terminal/* text screens for curl (80 columns, ANSI colors, fr / en) - home,
   numbered spots with water status, one spot (now, 24 h swell chart, 7-day outlook, water-quality signal),

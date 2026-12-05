@@ -14,11 +14,16 @@ import { SubmitFollowUpUseCase } from '../use-cases/health/commands/SubmitFollow
 import { ListPendingFollowUpsUseCase } from '../use-cases/health/queries/ListPendingFollowUpsUseCase';
 import type { IDailyJobStep } from '../use-cases/jobs/commands/RunDailyJobsUseCase';
 import { RunDailyJobsUseCase } from '../use-cases/jobs/commands/RunDailyJobsUseCase';
+import { PurgeCommunityReportsUseCase } from '../use-cases/spots/commands/PurgeCommunityReportsUseCase';
 
-/** Extra daily job steps contributed by later tasks: the GDPR account purge (task 013). */
+/** Extra daily job steps contributed by later tasks: the GDPR account purge (task 013), the community report purge (task 028). */
 export function dailyJobSteps(deps: ISharedDependencies): IDailyJobStep[] {
   const purge = new PurgeDeletedAccountsUseCase(deps.repositories.accountData, deps.logger);
-  return [{ name: 'accountPurge', run: async (now) => ({ ...(await purge.execute(now)) }) }];
+  const communityPurge = new PurgeCommunityReportsUseCase(deps.repositories.spotSignals);
+  return [
+    { name: 'accountPurge', run: async (now) => ({ ...(await purge.execute(now)) }) },
+    { name: 'communityReports', run: async (now) => ({ ...(await communityPurge.execute(now)) }) },
+  ];
 }
 
 function controllerFor(deps: ISharedDependencies): HealthCheckInController {

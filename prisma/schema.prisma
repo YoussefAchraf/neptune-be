@@ -173,7 +173,8 @@ model Spot {
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  forecast SpotForecast?
+  forecast         SpotForecast?
+  communityReports CommunityReport[]
 
   @@unique([countryCode, city, name])
   @@index([status, lat, lng])
@@ -181,6 +182,22 @@ model Spot {
   @@index([verifiedBy])
   @@index([status, createdAt]) // moderation queue of pending spots (task 014)
   @@map("spots")
+}
+
+// Task 028: anonymous quick pollution report sent from the terminal (curl). No user, no IP address, no free
+// text: a spot, the pollution types and the time. Counted in the spot water-quality signal (task 021); rows
+// older than COMMUNITY_REPORT_RETENTION_DAYS are purged by the daily jobs.
+model CommunityReport {
+  id        String                 @id @db.Uuid
+  spotId    String                 @map("spot_id") @db.Uuid
+  spot      Spot                   @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  types     SessionPollutionType[]
+  source    String                 @db.VarChar(20)
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([spotId, createdAt])
+  @@index([createdAt])
+  @@map("community_reports")
 }
 
 model SpotForecast {

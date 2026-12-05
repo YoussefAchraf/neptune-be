@@ -30,6 +30,12 @@ export const CSRF_EXEMPT_PATHS: ReadonlySet<string> = new Set([
   '/v1/webhooks/stripe',
 ]);
 
+/**
+ * Path prefixes without CSRF (conventions.md section 5): the terminal version (task 028) is anonymous - it never reads
+ * the session cookies - so a forged request can do nothing a plain curl could not; its rate limit is the guard.
+ */
+export const CSRF_EXEMPT_PREFIXES: readonly string[] = ['/v1/terminal/'];
+
 export function sameToken(cookie: unknown, header: unknown): boolean {
   if (typeof cookie !== 'string' || typeof header !== 'string' || cookie.length === 0) return false;
   const a = Buffer.from(cookie);
@@ -45,7 +51,7 @@ export function hasValidCsrf(req: Request): boolean {
 
 export function csrfMiddleware(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    if (SAFE_METHODS.has(req.method) || CSRF_EXEMPT_PATHS.has(req.path.replace(/\/+$/, ''))) {
+    if (SAFE_METHODS.has(req.method) || CSRF_EXEMPT_PATHS.has(req.path.replace(/\/+$/, '')) || CSRF_EXEMPT_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
       next();
       return;
     }

@@ -1,6 +1,6 @@
 {
   "name": "neptune-be",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Neptune backend - surf forecasts, surf session logbook and water-quality data API (Express 5, Clean Architecture, Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "type": "commonjs",
